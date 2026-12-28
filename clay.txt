@@ -1,0 +1,3 @@
+Глина	normal	100	bg=191919;line=303030;hover=2A2A2A;active=404040;accent=D97757;text=EFEFEF;dim=9C9C9C;
+Глина, зелёный акцент	normal	100	bg=191919;line=303030;hover=2A2A2A;active=404040;accent=33B93B;text=EFEFEF;dim=9C9C9C;
+Глина, плавающий док	dock	100	bg=191919;line=303030;hover=2A2A2A;active=404040;accent=D97757;text=EFEFEF;dim=9C9C9C;

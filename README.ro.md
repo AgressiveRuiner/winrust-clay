@@ -1,0 +1,43 @@
+[Русский](README.md) · [English](README.en.md)
+
+# Clay: temă întunecată pentru WinRust
+
+Fundal aproape negru, panouri gri și accent teracotă. Culorile sunt luate din aspectul întunecat al aplicației Claude. Este o temă făcută de un fan, fără legătură cu Anthropic sau cu autorii WinRust.
+
+## Instalare
+
+WinRust nu are interfață în română, așa că numele butoanelor sunt date în engleză.
+
+1. Copiați tot codul:
+
+   ```text
+   WINRUST-LOOK-1:0JPQu9C40L3QsAlub3JtYWwJMTAwCWJnPTE5MTkxOTtsaW5lPTMwMzAzMDtob3Zlcj0yQTJBMkE7YWN0aXZlPTQwNDA0MDthY2NlbnQ9RDk3NzU3O3RleHQ9RUZFRkVGO2RpbT05QzlDOUM7
+   ```
+
+2. Deschideți setările barei WinRust, secțiunea „Saved looks”.
+3. Alegeți „Import a look from code”, lipiți codul și apăsați Enter.
+4. Alegeți „Глина” din listă.
+
+5. În setările WinRust deschideți „Personalization” și dezactivați „Aurora background”, altfel fereastra de setări păstrează fundalul colorat.
+
+Ca să puteți reveni, apăsați mai întâi „Save what is on screen now”.
+
+Tema schimbă culorile barei, ale meniului Start, ale setărilor și ale celorlalte programe WinRust. Programele cu stil propriu și Windows rămân neschimbate.
+
+## Dock flotant
+
+Codul de mai sus setează bara obișnuită. Pentru dock flotant folosiți:
+
+```text
+WINRUST-LOOK-1:0JPQu9C40L3QsCwg0L_Qu9Cw0LLQsNGO0YnQuNC5INC00L7Quglkb2NrCTEwMAliZz0xOTE5MTk7bGluZT0zMDMwMzA7aG92ZXI9MkEyQTJBO2FjdGl2ZT00MDQwNDA7YWNjZW50PUQ5Nzc1Nzt0ZXh0PUVGRUZFRjtkaW09OUM5QzlDOw
+```
+
+## Accent verde
+
+```text
+WINRUST-LOOK-1:0JPQu9C40L3QsCwg0LfQtdC70ZHQvdGL0Lkg0LDQutGG0LXQvdGCCW5vcm1hbAkxMDAJYmc9MTkxOTE5O2xpbmU9MzAzMDMwO2hvdmVyPTJBMkEyQTthY3RpdmU9NDA0MDQwO2FjY2VudD0zM0I5M0I7dGV4dD1FRkVGRUY7ZGltPTlDOUM5Qzs
+```
+
+Toate cele trei variante sunt și în [clay.txt](clay.txt), pentru „Import looks from a file…”.
+
+Licență: [MIT](LICENSE).

@@ -1,0 +1,41 @@
+[Русский](README.md) · [Română](README.ro.md)
+
+# Clay: a dark theme for WinRust
+
+A near-black background, grey panels and a terracotta accent. The colours come from the dark look of the Claude app. This is a fan-made theme, not affiliated with Anthropic or the WinRust authors.
+
+## Install
+
+1. Copy the whole code:
+
+   ```text
+   WINRUST-LOOK-1:0JPQu9C40L3QsAlub3JtYWwJMTAwCWJnPTE5MTkxOTtsaW5lPTMwMzAzMDtob3Zlcj0yQTJBMkE7YWN0aXZlPTQwNDA0MDthY2NlbnQ9RDk3NzU3O3RleHQ9RUZFRkVGO2RpbT05QzlDOUM7
+   ```
+
+2. Open the WinRust bar settings and go to "Saved looks".
+3. Choose "Import a look from code", paste the code and press Enter.
+4. Pick "Глина" (Clay) in the list.
+
+5. In WinRust Settings open Personalization and turn off "Aurora background", otherwise the Settings window keeps its coloured glow instead of flat grey.
+
+To be able to go back, press "Save what is on screen now" before you pick it.
+
+The theme recolours the bar, Start, Settings and the other WinRust programs. Programs you gave a style of their own, and Windows itself, stay as they were.
+
+## Floating dock
+
+The code above sets the normal bar. If you use the floating dock, take this one:
+
+```text
+WINRUST-LOOK-1:0JPQu9C40L3QsCwg0L_Qu9Cw0LLQsNGO0YnQuNC5INC00L7Quglkb2NrCTEwMAliZz0xOTE5MTk7bGluZT0zMDMwMzA7aG92ZXI9MkEyQTJBO2FjdGl2ZT00MDQwNDA7YWNjZW50PUQ5Nzc1Nzt0ZXh0PUVGRUZFRjtkaW09OUM5QzlDOw
+```
+
+## Green accent
+
+```text
+WINRUST-LOOK-1:0JPQu9C40L3QsCwg0LfQtdC70ZHQvdGL0Lkg0LDQutGG0LXQvdGCCW5vcm1hbAkxMDAJYmc9MTkxOTE5O2xpbmU9MzAzMDMwO2hvdmVyPTJBMkEyQTthY3RpdmU9NDA0MDQwO2FjY2VudD0zM0I5M0I7dGV4dD1FRkVGRUY7ZGltPTlDOUM5Qzs
+```
+
+All three looks are also in [clay.txt](clay.txt), for "Import looks from a file…".
+
+License: [MIT](LICENSE).

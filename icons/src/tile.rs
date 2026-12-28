@@ -82,12 +82,22 @@ fn glyph(src: &[u32], n: usize, look: Look) -> Option<Vec<(Rgb, f32)>> {
     let signs = share((0..n * n).filter(sign).count(), area);
     if filled > 0.6 && same_rim > 0.8 && (0.35..0.97).contains(&same) && signs > 0.03 {
         let to = median((0..n * n).filter(sign).map(|i| px[i].0))?;
+        // a sign of several colours would come apart: such an icon is drawn whole, below
+        let one = share((0..n * n).filter(sign).filter(|&i| dist(px[i].0, to) < 120.0).count(), (0..n * n).filter(sign).count());
+        // a highlight along the plate's edge is not a part of the sign
+        let m = (n / 20).max(1);
+        let edge = |i: usize| {
+            let (x, y) = (i % n, i / n);
+            x <= m || y <= m || x + m + 1 >= n || y + m + 1 >= n || !solid(i - m) || !solid(i + m) || !solid(i - m * n) || !solid(i + m * n)
+        };
         let v = [0, 1, 2].map(|i| to[i] - plate[i]);
         let len: f32 = v.iter().map(|c| c * c).sum();
-        return Some(px.iter().map(|(c, a)| {
-            let t = (0..3).map(|i| (c[i] - plate[i]) * v[i]).sum::<f32>() / len;
-            (light, (((t.clamp(0.0, 1.0) * a) - 0.25) / 0.6).clamp(0.0, 1.0))
-        }).collect());
+        if one > 0.7 {
+            return Some(px.iter().enumerate().map(|(i, (c, a))| {
+                let t = if edge(i) { 0.0 } else { (0..3).map(|i| (c[i] - plate[i]) * v[i]).sum::<f32>() / len };
+                (light, (((t.clamp(0.0, 1.0) * a) - 0.25) / 0.6).clamp(0.0, 1.0))
+            }).collect());
+        }
     }
     let lum = |c: Rgb| c[0] * 0.299 + c[1] * 0.587 + c[2] * 0.114;
     let mut l: Vec<f32> = (0..n * n).filter(|&i| solid(i)).map(|i| lum(px[i].0)).collect();
@@ -166,6 +176,19 @@ mod tests {
         assert_eq!(at(&t, 16, 16), 0xFFEF_EFEF);
         assert_eq!(at(&t, 16, 3), 0xFF2F_2C2A, "no blue is left around the sign");
         assert_eq!(at(&t, 0, 0) >> 24, 0, "the corner is cut");
+    }
+
+    #[test]
+    fn a_highlight_along_the_plate_is_not_a_part_of_the_sign() {
+        let src = |line: bool| icon(|x, y| if x.abs() < 9 && y.abs() < 9 || line && y == -22 { 0xFFFF_FFFF } else { 0xFF10_1010 });
+        assert!(tile(&src(true), N, 32, LOOK) == tile(&src(false), N, 32, LOOK));
+    }
+
+    #[test]
+    fn a_sign_of_several_colours_is_drawn_whole() {
+        let src = icon(|x, y| if y.abs() >= 12 || x.abs() >= 12 { 0xFF10_1010 } else if x < 0 { 0xFFFF_3030 } else { 0xFF30_C0FF });
+        let t = tile(&src, N, 32, LOOK).unwrap();
+        assert_eq!(at(&t, 8, 8), 0xFFD9_7757, "the plate stays, in the accent colour");
     }
 
     #[test]

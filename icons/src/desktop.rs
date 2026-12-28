@@ -16,6 +16,7 @@ type Res<T> = Result<T, Box<dyn std::error::Error>>;
 
 const LOOK: tile::Look = tile::Look { tile: 0x2E2E2E, edge: 0x484848, light: 0xEFEFEF, accent: 0xD97757, square: false };
 const SOURCE: usize = 256;
+const SMALL: usize = 48;
 const SIZES: [usize; 7] = [16, 24, 32, 48, 64, 96, 256];
 
 fn folder(id: &GUID) -> Res<PathBuf> {
@@ -45,16 +46,21 @@ fn shortcuts(dir: &Path) -> Res<Vec<PathBuf>> {
     Ok(v)
 }
 
-/// The icon the shell shows for `path`, without the shortcut arrow, premultiplied ARGB.
-fn picture(path: &Path) -> Res<Vec<u32>> {
+/// The icon the shell shows for `path` and its width, without the shortcut arrow, premultiplied ARGB.
+fn picture(path: &Path) -> Res<(Vec<u32>, usize)> {
+    let px = image(path, SOURCE)?;
+    Ok(if crate::framed(&px, SOURCE) { (image(path, SMALL)?, SMALL) } else { (px, SOURCE) })
+}
+
+fn image(path: &Path, size: usize) -> Res<Vec<u32>> {
     unsafe {
         let item: IShellItemImageFactory = SHCreateItemFromParsingName(&HSTRING::from(path), None)?;
-        let n = SOURCE as i32;
+        let n = size as i32;
         let bmp = item.GetImage(SIZE { cx: n, cy: n }, SIIGBF_ICONONLY | SIIGBF_BIGGERSIZEOK)?;
         let mut info = BITMAPINFO { bmiHeader: BITMAPINFOHEADER { biSize: size_of::<BITMAPINFOHEADER>() as u32, biWidth: n, biHeight: -n, biPlanes: 1, biBitCount: 32, ..Default::default() }, ..Default::default() };
-        let mut px = vec![0u32; SOURCE * SOURCE];
+        let mut px = vec![0u32; size * size];
         let dc = GetDC(None);
-        let rows = GetDIBits(dc, bmp, 0, SOURCE as u32, Some(px.as_mut_ptr() as _), &mut info, DIB_RGB_COLORS);
+        let rows = GetDIBits(dc, bmp, 0, size as u32, Some(px.as_mut_ptr() as _), &mut info, DIB_RGB_COLORS);
         ReleaseDC(None, dc);
         let _ = DeleteObject(bmp.into());
         if rows != n {
@@ -93,16 +99,22 @@ fn changed(path: &Path) {
     unsafe { SHChangeNotify(SHCNE_UPDATEITEM, SHCNF_PATHW | SHCNF_FLUSH, Some(p.as_ptr() as _), None) };
 }
 
+/// The new icon file of `path`.
+fn new_icon(path: &Path) -> Res<Vec<u8>> {
+    let (px, from) = picture(path)?;
+    let images = SIZES.iter().map(|&n| Some((n, tile::tile(&px, from, n, LOOK)?))).collect::<Option<Vec<_>>>().ok_or("the icon is empty")?;
+    Ok(ico::encode(&images))
+}
+
 fn paint(path: &Path, home: &Path) -> Res<()> {
     let name = path.file_name().ok_or("no name")?.to_string_lossy().into_owned();
-    let px = picture(path)?;
-    let images = SIZES.iter().map(|&n| Some((n, tile::tile(&px, SOURCE, n, LOOK)?))).collect::<Option<Vec<_>>>().ok_or("the icon is empty")?;
+    let new = new_icon(path)?;
     // the copy first: a shortcut that is not kept is not touched
     let kept = home.join("before");
     std::fs::create_dir_all(&kept)?;
     std::fs::copy(path, kept.join(&name))?;
     let icon = home.join(format!("{name}.ico"));
-    std::fs::write(&icon, ico::encode(&images))?;
+    std::fs::write(&icon, new)?;
     if is(path, "url") {
         let text = String::from_utf8(std::fs::read(path)?).map_err(|_| "not a UTF-8 file, left as it was")?;
         let icon = icon.to_str().filter(|s| s.is_ascii()).ok_or("its name has letters .url files cannot hold, left as it was")?;
@@ -130,13 +142,29 @@ fn each(list: Vec<PathBuf>, mut f: impl FnMut(&Path) -> Res<&'static str>) -> us
     failed
 }
 
-pub fn apply(public: bool) -> Res<usize> {
+/// `keep`: names of shortcuts that stay as they are, without the extension.
+pub fn apply(public: bool, keep: &[String]) -> Res<usize> {
     let (desk, home) = places(public)?;
     Ok(each(shortcuts(&desk)?, |p| {
+        let name = p.file_stem().unwrap_or_default().to_string_lossy().to_lowercase();
+        if keep.iter().any(|k| k.to_lowercase() == name) {
+            return Ok("kept");
+        }
         if ours(p, &home) {
             return Ok("already");
         }
         paint(p, &home).map(|()| "changed")
+    }))
+}
+
+/// The new icons into the folder `to`; no shortcut is touched.
+pub fn preview(public: bool, to: &Path) -> Res<usize> {
+    let (desk, _) = places(public)?;
+    std::fs::create_dir_all(to)?;
+    Ok(each(shortcuts(&desk)?, |p| {
+        let name = p.file_name().ok_or("no name")?.to_string_lossy().into_owned();
+        std::fs::write(to.join(format!("{name}.ico")), new_icon(p)?)?;
+        Ok("drawn")
     }))
 }
 

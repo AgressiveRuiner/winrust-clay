@@ -57,7 +57,7 @@ fn framed(px: &[u32], n: usize) -> bool {
     };
     let middle = filled(n * 3 / 10, n * 7 / 10);
     let outside = filled(0, n) - middle;
-    middle > 0 && outside < n * n * 6 / 100
+    middle > 0 && outside < n * n * 7 / 100
 }
 
 #[cfg(test)]
@@ -71,7 +71,7 @@ mod tests {
     #[test]
     fn a_small_icon_in_a_frame_is_told_from_a_large_one() {
         let small = |x: usize, y: usize| (104..152).contains(&x) && (104..152).contains(&y);
-        let frame = |x: usize, y: usize| x < 2 || y < 2 || x > 253 || y > 253;
+        let frame = |x: usize, y: usize| x < 4 || y < 4 || x > 251 || y > 251;
         assert!(framed(&image(|x, y| small(x, y) || frame(x, y)), 256));
         assert!(framed(&image(small), 256));
         assert!(!framed(&image(|x, y| (20..236).contains(&x) && (20..236).contains(&y)), 256));

@@ -67,4 +67,16 @@ cargo run --release -- apply
 
 `cargo run --release -- apply --public` in an administrator console does the desktop shared by all users. The old shortcuts are kept, and `restore` instead of `apply` brings them back. Folders, files and the Recycle Bin are not changed.
 
+## Wallpapers
+
+![The Layers and Wheel wallpapers](wallpaper/preview.jpg)
+
+Two of them in 4K (3840×2160): [Layers](wallpaper/plasty-4k.png), cut sheets of clay, and [Wheel](wallpaper/krug-4k.png), finger marks on a potter's wheel. Download the picture, right-click it and choose "Set as desktop background".
+
+[render.py](wallpaper/render.py) draws them for another screen size. It needs Python with numpy, scipy, numba and pillow:
+
+```powershell
+python render.py plasty plasty.png 2560 1440
+```
+
 License: [MIT](LICENSE).

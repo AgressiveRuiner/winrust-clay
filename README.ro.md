@@ -69,4 +69,16 @@ cargo run --release -- apply
 
 `cargo run --release -- apply --public` într-o consolă de administrator schimbă desktopul comun. Comenzile vechi sunt păstrate, iar `restore` în loc de `apply` le readuce. Folderele, fișierele și Coșul de reciclare nu se schimbă.
 
+## Imagini de fundal
+
+![Imaginile de fundal „Straturi” și „Roata”](wallpaper/preview.jpg)
+
+Două variante în 4K (3840×2160): [„Straturi”](wallpaper/plasty-4k.png), foi de lut tăiate, și [„Roata”](wallpaper/krug-4k.png), urme de degete pe roata olarului. Descărcați imaginea, faceți clic dreapta pe ea și alegeți setarea ca fundal pentru desktop.
+
+Pentru altă dimensiune de ecran le desenează [render.py](wallpaper/render.py). Are nevoie de Python cu numpy, scipy, numba și pillow:
+
+```powershell
+python render.py plasty plasty.png 2560 1440
+```
+
 Licență: [MIT](LICENSE).

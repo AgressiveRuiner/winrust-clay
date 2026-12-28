@@ -110,4 +110,17 @@ if (-not (Test-Path $file)) {   # повторный запуск не зати�
 }
 foreach ($w in $want) { Set-Value $w[0] $w[1] $w[2] $w[3] }
 Update-Windows
+# После сообщения о смене цветов Windows сама записывает в DWM акцент из палитры, и заголовки становятся
+# терракотовыми. Поэтому цвета DWM пишем ещё раз, пока они не останутся нашими; DWM подхватывает их сразу.
+$mine = $want | Where-Object { $_[0] -eq $dwm }
+$quiet = 0
+for ($i = 0; $i -lt 20 -and $quiet -lt 4; $i++) {
+    Start-Sleep -Milliseconds 500
+    $key = $hkcu.OpenSubKey($dwm)
+    $lost = @($mine | Where-Object { $key.GetValue($_[1]) -ne $_[3] })
+    $key.Close()
+    if ($lost.Count) { $quiet = 0 } else { $quiet++ }
+    foreach ($w in $lost) { Set-Value $w[0] $w[1] $w[2] $w[3] }
+}
+if ($quiet -lt 4) { Write-Warning 'Windows продолжает менять цвет заголовков: они могут остаться терракотовыми.' }
 "Готово. Вернуть как было: запустите этот файл с ключом -Restore. Прежние значения: $file"

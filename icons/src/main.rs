@@ -4,6 +4,7 @@
 //!   clay-icons apply [--public]      your desktop; --public: the one all users share (as administrator)
 //!   clay-icons restore [--public]
 //!   clay-icons arrow [--restore]         the arrow on every shortcut, for all users (as administrator)
+//!   clay-icons system [--restore]        folders, drives, the Recycle Bin, This PC (as administrator)
 //!   clay-icons preview FOLDER [--public]   the new icons as files, no shortcut is touched
 //!
 //! `apply --keep "Name"`, as many times as needed, leaves a shortcut as it is.
@@ -11,13 +12,19 @@
 #[allow(dead_code)]
 mod arrow;
 #[allow(dead_code)]
+mod glyphs;
+#[allow(dead_code)]
 mod ico;
+#[allow(dead_code)]
+mod ini;
 mod tile;
 #[allow(dead_code)]
 mod url;
 
 #[cfg(windows)]
 mod desktop;
+#[cfg(windows)]
+mod system;
 
 #[cfg(windows)]
 fn main() -> std::process::ExitCode {
@@ -30,11 +37,13 @@ fn main() -> std::process::ExitCode {
         }
         Some("preview") if args.len() > 1 => {
             let to = std::path::Path::new(&args[1]);
-            desktop::preview(public, to).and_then(|n| Ok(std::fs::write(to.join("arrow.ico"), desktop::arrow_icon()).map(|()| n)?))
+            desktop::preview(public, to).and_then(|n| Ok(std::fs::write(to.join("arrow.ico"), desktop::arrow_icon()).map(|()| n)?)).and_then(|n| system::icons(&to.join("system")).map(|()| n))
         }
+        Some("system") if args.iter().any(|a| a == "--restore") => system::restore(),
+        Some("system") => system::apply(),
         Some("arrow") => desktop::set_arrow(args.iter().any(|a| a == "--restore")),
         Some("restore") => desktop::restore(public),
-        _ => Err("clay-icons apply [--public] [--keep NAME] | restore [--public] | preview FOLDER [--public] | arrow [--restore]".into()),
+        _ => Err("clay-icons apply [--public] [--keep NAME] | restore [--public] | preview FOLDER [--public] | arrow [--restore] | system [--restore]".into()),
     };
     match done {
         Ok(0) => std::process::ExitCode::SUCCESS,

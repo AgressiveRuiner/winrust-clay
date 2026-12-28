@@ -14,14 +14,14 @@ use windows::Win32::Foundation::ERROR_FILE_NOT_FOUND;
 use windows::Win32::System::Registry::{HKEY_LOCAL_MACHINE, REG_SZ, RRF_RT_REG_SZ, RegDeleteKeyValueW, RegGetValueW, RegSetKeyValueW};
 use windows::core::{GUID, HSTRING, Interface, w};
 
-type Res<T> = Result<T, Box<dyn std::error::Error>>;
+pub type Res<T> = Result<T, Box<dyn std::error::Error>>;
 
-const LOOK: tile::Look = tile::Look { tile: 0x2E2E2E, edge: 0x484848, light: 0xEFEFEF, accent: 0xD97757, square: false };
+pub const LOOK: tile::Look = tile::Look { tile: 0x2E2E2E, edge: 0x484848, light: 0xEFEFEF, accent: 0xD97757, square: false };
 const SOURCE: usize = 256;
 const SMALL: usize = 48;
-const SIZES: [usize; 7] = [16, 24, 32, 48, 64, 96, 256];
+pub const SIZES: [usize; 7] = [16, 24, 32, 48, 64, 96, 256];
 
-fn folder(id: &GUID) -> Res<PathBuf> {
+pub fn folder(id: &GUID) -> Res<PathBuf> {
     unsafe {
         let p = SHGetKnownFolderPath(id, KF_FLAG_DEFAULT, None)?;
         let s = p.to_string();

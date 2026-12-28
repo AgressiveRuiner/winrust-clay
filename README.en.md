@@ -21,7 +21,7 @@ A near-black background, grey panels and a terracotta accent. The colours come f
 
 To be able to go back, press "Save what is on screen now" before you pick it.
 
-The theme recolours the bar, Start, Settings and the other WinRust programs. Programs you gave a style of their own, and Windows itself, stay as they were. The coloured section icons in Settings and the app icons keep their own colours.
+The theme recolours the bar, Start, Settings and the other WinRust programs. Programs you gave a style of their own stay as they were. Windows itself has its own script, see below. The coloured section icons in Settings and the app icons keep their own colours.
 
 ## Floating dock
 
@@ -31,6 +31,8 @@ The code above sets the normal bar. If you use the floating dock, take this one:
 WINRUST-LOOK-1:0JPQu9C40L3QsCwg0L_Qu9Cw0LLQsNGO0YnQuNC5INC00L7Quglkb2NrCTEwMAliZz0xOTE5MTk7bGluZT0zMDMwMzA7aG92ZXI9MkEyQTJBO2FjdGl2ZT00MDQwNDA7YWNjZW50PUQ5Nzc1Nzt0ZXh0PUVGRUZFRjtkaW09OUM5QzlDOw
 ```
 
+If the dock covers the bottom of maximized windows, open the bar settings, turn auto-hide off and turn on "Windows stop above the floating dock".
+
 ## Green accent
 
 ```text
@@ -38,5 +40,19 @@ WINRUST-LOOK-1:0JPQu9C40L3QsCwg0LfQtdC70ZHQvdGL0Lkg0LDQutGG0LXQvdGCCW5vcm1hbAkxM
 ```
 
 All three looks are also in [clay.txt](clay.txt), for "Import looks from a file…".
+
+## Windows itself
+
+The [windows.ps1](windows.ps1) script gives ordinary Windows windows the same colours: dark mode, dark grey title bars, terracotta selection and links. Download it and run it from its folder:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File windows.ps1
+```
+
+It needs no administrator rights and changes only your own account's settings. It remembers the previous colours; this brings them back:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File windows.ps1 -Restore
+```
 
 License: [MIT](LICENSE).

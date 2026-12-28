@@ -23,7 +23,7 @@ WinRust nu are interfață în română, așa că numele butoanelor sunt date î
 
 Ca să puteți reveni, apăsați mai întâi „Save what is on screen now”.
 
-Tema schimbă culorile barei, ale meniului Start, ale setărilor și ale celorlalte programe WinRust. Programele cu stil propriu și Windows rămân neschimbate. Pictogramele secțiunilor din setări și ale programelor își păstrează culorile.
+Tema schimbă culorile barei, ale meniului Start, ale setărilor și ale celorlalte programe WinRust. Programele cu stil propriu rămân neschimbate. Pentru Windows există un script separat, mai jos. Pictogramele secțiunilor din setări și ale programelor își păstrează culorile.
 
 ## Dock flotant
 
@@ -33,6 +33,8 @@ Codul de mai sus setează bara obișnuită. Pentru dock flotant folosiți:
 WINRUST-LOOK-1:0JPQu9C40L3QsCwg0L_Qu9Cw0LLQsNGO0YnQuNC5INC00L7Quglkb2NrCTEwMAliZz0xOTE5MTk7bGluZT0zMDMwMzA7aG92ZXI9MkEyQTJBO2FjdGl2ZT00MDQwNDA7YWNjZW50PUQ5Nzc1Nzt0ZXh0PUVGRUZFRjtkaW09OUM5QzlDOw
 ```
 
+Dacă dock-ul acoperă partea de jos a ferestrelor maximizate, deschideți setările barei, dezactivați ascunderea automată și activați „Windows stop above the floating dock”.
+
 ## Accent verde
 
 ```text
@@ -40,5 +42,19 @@ WINRUST-LOOK-1:0JPQu9C40L3QsCwg0LfQtdC70ZHQvdGL0Lkg0LDQutGG0LXQvdGCCW5vcm1hbAkxM
 ```
 
 Toate cele trei variante sunt și în [clay.txt](clay.txt), pentru „Import looks from a file…”.
+
+## Windows
+
+Scriptul [windows.ps1](windows.ps1) dă ferestrelor obișnuite Windows aceleași culori: mod întunecat, bare de titlu gri închis, selecție și linkuri teracotă. Descărcați-l și rulați-l din folderul lui:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File windows.ps1
+```
+
+Nu are nevoie de drepturi de administrator și schimbă doar setările contului dumneavoastră. Culorile vechi sunt păstrate; comanda aceasta le readuce:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File windows.ps1 -Restore
+```
 
 Licență: [MIT](LICENSE).

@@ -3,10 +3,13 @@
 //!
 //!   clay-icons apply [--public]      your desktop; --public: the one all users share (as administrator)
 //!   clay-icons restore [--public]
+//!   clay-icons arrow [--restore]         the arrow on every shortcut, for all users (as administrator)
 //!   clay-icons preview FOLDER [--public]   the new icons as files, no shortcut is touched
 //!
 //! `apply --keep "Name"`, as many times as needed, leaves a shortcut as it is.
 
+#[allow(dead_code)]
+mod arrow;
 #[allow(dead_code)]
 mod ico;
 mod tile;
@@ -25,9 +28,13 @@ fn main() -> std::process::ExitCode {
             let keep: Vec<String> = args.windows(2).filter(|w| w[0] == "--keep").map(|w| w[1].clone()).collect();
             desktop::apply(public, &keep)
         }
-        Some("preview") if args.len() > 1 => desktop::preview(public, std::path::Path::new(&args[1])),
+        Some("preview") if args.len() > 1 => {
+            let to = std::path::Path::new(&args[1]);
+            desktop::preview(public, to).and_then(|n| Ok(std::fs::write(to.join("arrow.ico"), desktop::arrow_icon()).map(|()| n)?))
+        }
+        Some("arrow") => desktop::set_arrow(args.iter().any(|a| a == "--restore")),
         Some("restore") => desktop::restore(public),
-        _ => Err("clay-icons apply [--public] [--keep NAME] | restore [--public] | preview FOLDER [--public]".into()),
+        _ => Err("clay-icons apply [--public] [--keep NAME] | restore [--public] | preview FOLDER [--public] | arrow [--restore]".into()),
     };
     match done {
         Ok(0) => std::process::ExitCode::SUCCESS,

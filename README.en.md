@@ -67,4 +67,6 @@ cargo run --release -- apply
 
 `cargo run --release -- apply --public` in an administrator console does the desktop shared by all users. The old shortcuts are kept, and `restore` instead of `apply` brings them back. Folders, files and the Recycle Bin are not changed.
 
+`cargo run --release -- arrow` in an administrator console recolours the arrow on shortcuts, for all users. `arrow --restore` brings the old one back. Explorer may show the new arrow only after the next sign-in.
+
 License: [MIT](LICENSE).

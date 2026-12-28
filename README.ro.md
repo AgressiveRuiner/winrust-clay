@@ -69,4 +69,6 @@ cargo run --release -- apply
 
 `cargo run --release -- apply --public` într-o consolă de administrator schimbă desktopul comun. Comenzile vechi sunt păstrate, iar `restore` în loc de `apply` le readuce. Folderele, fișierele și Coșul de reciclare nu se schimbă.
 
+`cargo run --release -- arrow` într-o consolă de administrator recolorează săgeata de pe comenzile rapide, pentru toți utilizatorii. `arrow --restore` o readuce pe cea veche. Explorer poate arăta săgeata nouă abia după următoarea conectare.
+
 Licență: [MIT](LICENSE).

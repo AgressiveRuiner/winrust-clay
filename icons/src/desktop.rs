@@ -1,6 +1,6 @@
 //! The desktop's shortcuts through the shell: read an icon, point the shortcut to the new one, and back.
 
-use crate::{ico, tile, url};
+use crate::{arrow, ico, tile, url};
 use std::ffi::OsStr;
 use std::path::{Path, PathBuf};
 use windows::Win32::Foundation::SIZE;
@@ -8,9 +8,11 @@ use windows::Win32::Graphics::Gdi::{BITMAPINFO, BITMAPINFOHEADER, DIB_RGB_COLORS
 use windows::Win32::System::Com::{CLSCTX_INPROC_SERVER, COINIT_APARTMENTTHREADED, CoCreateInstance, CoInitializeEx, CoTaskMemFree, IPersistFile, STGM_READWRITE};
 use windows::Win32::UI::Shell::{
     FOLDERID_Desktop, FOLDERID_LocalAppData, FOLDERID_ProgramData, FOLDERID_PublicDesktop, IShellItemImageFactory, IShellLinkW, KF_FLAG_DEFAULT,
-    SHCNE_UPDATEITEM, SHCNF_FLUSH, SHCNF_PATHW, SHChangeNotify, SHCreateItemFromParsingName, SHGetKnownFolderPath, SIIGBF_BIGGERSIZEOK, SIIGBF_ICONONLY, ShellLink,
+    SHCNE_ASSOCCHANGED, SHCNE_UPDATEITEM, SHCNF_IDLIST, SHCNF_FLUSH, SHCNF_PATHW, SHChangeNotify, SHCreateItemFromParsingName, SHGetKnownFolderPath, SIIGBF_BIGGERSIZEOK, SIIGBF_ICONONLY, ShellLink,
 };
-use windows::core::{GUID, HSTRING, Interface};
+use windows::Win32::Foundation::ERROR_FILE_NOT_FOUND;
+use windows::Win32::System::Registry::{HKEY_LOCAL_MACHINE, REG_SZ, RRF_RT_REG_SZ, RegDeleteKeyValueW, RegGetValueW, RegSetKeyValueW};
+use windows::core::{GUID, HSTRING, Interface, w};
 
 type Res<T> = Result<T, Box<dyn std::error::Error>>;
 
@@ -186,4 +188,69 @@ pub fn restore(public: bool) -> Res<usize> {
         std::fs::remove_file(old)?;
         Ok(if back { "restored" } else { "skipped" })
     }))
+}
+
+const SHELL_ICONS: windows::core::PCWSTR = w!("SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Explorer\\Shell Icons");
+const ARROW: windows::core::PCWSTR = w!("29"); // the shell's number for the shortcut arrow
+
+pub fn arrow_icon() -> Vec<u8> {
+    ico::encode(&SIZES.map(|n| (n, arrow::draw(n))))
+}
+
+/// The arrow icon set for this computer; None: Windows' own.
+fn arrow_now() -> Res<Option<String>> {
+    let (mut buf, mut len) = ([0u16; 1024], 2048u32);
+    let e = unsafe { RegGetValueW(HKEY_LOCAL_MACHINE, SHELL_ICONS, ARROW, RRF_RT_REG_SZ, None, Some(buf.as_mut_ptr() as _), Some(&mut len)) };
+    if e == ERROR_FILE_NOT_FOUND {
+        return Ok(None);
+    }
+    e.ok()?;
+    Ok(Some(String::from_utf16_lossy(&buf[..buf.iter().position(|&c| c == 0).unwrap_or(0)])))
+}
+
+fn write_arrow(value: Option<&str>) -> Res<()> {
+    unsafe {
+        match value {
+            Some(v) => {
+                let v: Vec<u16> = v.encode_utf16().chain([0]).collect();
+                RegSetKeyValueW(HKEY_LOCAL_MACHINE, SHELL_ICONS, ARROW, REG_SZ.0, Some(v.as_ptr() as _), v.len() as u32 * 2).ok()?;
+            }
+            None => {
+                let e = RegDeleteKeyValueW(HKEY_LOCAL_MACHINE, SHELL_ICONS, ARROW);
+                if e != ERROR_FILE_NOT_FOUND {
+                    e.ok()?;
+                }
+            }
+        }
+        SHChangeNotify(SHCNE_ASSOCCHANGED, SHCNF_IDLIST | SHCNF_FLUSH, None, None);
+    }
+    Ok(())
+}
+
+/// Puts our arrow on the shortcuts of this computer, or the one that was there before. Explorer may show it only
+/// after the next sign-in.
+pub fn set_arrow(restore: bool) -> Res<usize> {
+    let (_, home) = places(true)?;
+    let (icon, before) = (home.join("arrow.ico"), home.join("arrow-before.txt"));
+    let now = arrow_now()?;
+    let mine = icon.to_string_lossy().into_owned() + ",0";
+    if restore {
+        // an arrow set by someone else since then stays
+        if now.as_deref() == Some(mine.as_str()) {
+            let old = std::fs::read_to_string(&before).unwrap_or_default();
+            write_arrow(Some(old.as_str()).filter(|s| !s.is_empty()))?;
+            println!("restored: the shortcut arrow");
+        } else {
+            println!("nothing to restore");
+        }
+        return Ok(0);
+    }
+    std::fs::create_dir_all(&home)?;
+    if now.as_deref() != Some(mine.as_str()) {
+        std::fs::write(&before, now.unwrap_or_default())?; // what was there first: not kept, not touched
+    }
+    std::fs::write(&icon, arrow_icon())?;
+    write_arrow(Some(&mine))?;
+    println!("changed: the shortcut arrow");
+    Ok(0)
 }

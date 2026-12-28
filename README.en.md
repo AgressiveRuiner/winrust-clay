@@ -4,6 +4,8 @@
 
 A near-black background, grey panels and a terracotta accent. The colours come from the dark look of the Claude app. This is a fan-made theme, not affiliated with Anthropic or the WinRust authors.
 
+![Theme colours](palette.svg)
+
 ## Install
 
 1. Copy the whole code:
@@ -15,12 +17,11 @@ A near-black background, grey panels and a terracotta accent. The colours come f
 2. Open the WinRust bar settings and go to "Saved looks".
 3. Choose "Import a look from code", paste the code and press Enter.
 4. Pick "Глина" (Clay) in the list.
-
 5. In WinRust Settings open Personalization and turn off "Aurora background", otherwise the Settings window keeps its coloured glow instead of flat grey.
 
 To be able to go back, press "Save what is on screen now" before you pick it.
 
-The theme recolours the bar, Start, Settings and the other WinRust programs. Programs you gave a style of their own, and Windows itself, stay as they were.
+The theme recolours the bar, Start, Settings and the other WinRust programs. Programs you gave a style of their own, and Windows itself, stay as they were. The coloured section icons in Settings and the app icons keep their own colours.
 
 ## Floating dock
 

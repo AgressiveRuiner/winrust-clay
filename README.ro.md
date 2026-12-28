@@ -4,6 +4,8 @@
 
 Fundal aproape negru, panouri gri și accent teracotă. Culorile sunt luate din aspectul întunecat al aplicației Claude. Este o temă făcută de un fan, fără legătură cu Anthropic sau cu autorii WinRust.
 
+![Culorile temei](palette.svg)
+
 ## Instalare
 
 WinRust nu are interfață în română, așa că numele butoanelor sunt date în engleză.
@@ -17,12 +19,11 @@ WinRust nu are interfață în română, așa că numele butoanelor sunt date î
 2. Deschideți setările barei WinRust, secțiunea „Saved looks”.
 3. Alegeți „Import a look from code”, lipiți codul și apăsați Enter.
 4. Alegeți „Глина” din listă.
-
 5. În setările WinRust deschideți „Personalization” și dezactivați „Aurora background”, altfel fereastra de setări păstrează fundalul colorat.
 
 Ca să puteți reveni, apăsați mai întâi „Save what is on screen now”.
 
-Tema schimbă culorile barei, ale meniului Start, ale setărilor și ale celorlalte programe WinRust. Programele cu stil propriu și Windows rămân neschimbate.
+Tema schimbă culorile barei, ale meniului Start, ale setărilor și ale celorlalte programe WinRust. Programele cu stil propriu și Windows rămân neschimbate. Pictogramele secțiunilor din setări și ale programelor își păstrează culorile.
 
 ## Dock flotant
 

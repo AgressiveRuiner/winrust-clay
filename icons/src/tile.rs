@@ -86,13 +86,16 @@ fn glyph(src: &[u32], n: usize, look: Look) -> Option<Vec<(Rgb, f32)>> {
         let one = share((0..n * n).filter(sign).filter(|&i| dist(px[i].0, to) < 120.0).count(), (0..n * n).filter(sign).count());
         // a highlight along the plate's edge is not a part of the sign
         let m = (n / 20).max(1);
-        let edge = |i: usize| {
+        let by_edge = |i: usize, m: usize| {
             let (x, y) = (i % n, i / n);
             x <= m || y <= m || x + m + 1 >= n || y + m + 1 >= n || !solid(i - m) || !solid(i + m) || !solid(i - m * n) || !solid(i + m * n)
         };
+        let edge = |i: usize| by_edge(i, m);
+        // what grows out of the plate's edge (a gear on a folder) is a part of the picture, not a sign on a plate
+        let apart = share((0..n * n).filter(sign).filter(|&i| !edge(i) && by_edge(i, m + (m / 2).max(1))).count(), (0..n * n).filter(sign).count()) < 0.03;
         let v = [0, 1, 2].map(|i| to[i] - plate[i]);
         let len: f32 = v.iter().map(|c| c * c).sum();
-        if one > 0.7 {
+        if one > 0.7 && apart {
             return Some(px.iter().enumerate().map(|(i, (c, a))| {
                 let t = if edge(i) { 0.0 } else { (0..3).map(|i| (c[i] - plate[i]) * v[i]).sum::<f32>() / len };
                 (light, (((t.clamp(0.0, 1.0) * a) - 0.25) / 0.6).clamp(0.0, 1.0))
@@ -182,6 +185,13 @@ mod tests {
     fn a_highlight_along_the_plate_is_not_a_part_of_the_sign() {
         let src = |line: bool| icon(|x, y| if x.abs() < 9 && y.abs() < 9 || line && y == -22 { 0xFFFF_FFFF } else { 0xFF10_1010 });
         assert!(tile(&src(true), N, 32, LOOK) == tile(&src(false), N, 32, LOOK));
+    }
+
+    #[test]
+    fn a_part_that_grows_out_of_the_edge_is_not_a_sign() {
+        let src = icon(|x, y| if x.abs() < 9 && y > 8 { 0xFFB0_4010 } else { 0xFFFF_D040 });
+        let t = tile(&src, N, 32, LOOK).unwrap();
+        assert_eq!(at(&t, 8, 8), 0xFFEF_EFEF, "the folder itself stays");
     }
 
     #[test]

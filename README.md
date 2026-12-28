@@ -69,6 +69,20 @@ cargo run --release -- apply
 
 Общий рабочий стол меняет `cargo run --release -- apply --public` в консоли администратора. Прежние ярлыки программа сохраняет, их возвращает `restore` вместо `apply`. Папки, файлы и «Корзина» не меняются.
 
+## Терминал, Git Bash и mpv
+
+Скрипт [apps/apps.ps1](apps/apps.ps1) ставит те же цвета программам, которые разрешают это своими настройками: Терминалу Windows, Git Bash и плееру mpv (версии 0.38 и новее). Чего на компьютере нет, то пропускается:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File apps.ps1
+```
+
+Права администратора не нужны. Прежние настройки вернёт эта команда, но вместе с ними пропадут и правки, сделанные в этих файлах после установки:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File apps.ps1 -Restore
+```
+
 ## Обои
 
 ![Обои «Пласты» и «Круг»](wallpaper/preview.jpg)

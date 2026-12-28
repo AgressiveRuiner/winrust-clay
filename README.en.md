@@ -55,6 +55,20 @@ It needs no administrator rights and changes only your own account's settings. I
 powershell -ExecutionPolicy Bypass -File windows.ps1 -Restore
 ```
 
+## Terminal, Git Bash and mpv
+
+The script [apps/apps.ps1](apps/apps.ps1) sets the same colours in programs whose own settings allow it: Windows Terminal, Git Bash and the mpv player (0.38 or newer). Programs you do not have are skipped:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File apps.ps1
+```
+
+No administrator rights needed. This command brings the old settings back, but edits made to those files after installing are lost too:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File apps.ps1 -Restore
+```
+
 ## Desktop icons
 
 The program in [icons](icons) redraws the desktop's shortcut icons in one look: equal dark tiles with a light sign and terracotta details. Only the shortcut's icon changes, the programs stay as they are. It needs [Rust](https://rustup.rs):

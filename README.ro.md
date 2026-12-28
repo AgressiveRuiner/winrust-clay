@@ -57,6 +57,20 @@ Nu are nevoie de drepturi de administrator și schimbă doar setările contului 
 powershell -ExecutionPolicy Bypass -File windows.ps1 -Restore
 ```
 
+## Terminal, Git Bash și mpv
+
+Scriptul [apps/apps.ps1](apps/apps.ps1) pune aceleași culori în programele ale căror setări permit acest lucru: Windows Terminal, Git Bash și playerul mpv (versiunea 0.38 sau mai nouă). Programele care lipsesc sunt sărite:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File apps.ps1
+```
+
+Nu sunt necesare drepturi de administrator. Comanda de mai jos readuce setările vechi, dar se pierd și modificările făcute în aceste fișiere după instalare:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File apps.ps1 -Restore
+```
+
 ## Pictogramele de pe desktop
 
 Programul din [icons](icons) redesenează pictogramele comenzilor rapide în același stil: plăci închise egale, cu un semn deschis și detalii teracotă. Se schimbă doar pictograma comenzii rapide, programele rămân neschimbate. Aveți nevoie de [Rust](https://rustup.rs):

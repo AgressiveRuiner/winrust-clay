@@ -79,7 +79,11 @@ cd winrust-clay\icons
 cargo run --release -- apply
 ```
 
-`cargo run --release -- apply --public` in an administrator console does the desktop shared by all users. The old shortcuts are kept, and `restore` instead of `apply` brings them back. Folders, files and the Recycle Bin are not changed.
+`cargo run --release -- apply --public` in an administrator console does the desktop shared by all users. The old shortcuts are kept, and `restore` instead of `apply` brings them back.
+
+`cargo run --release -- arrow` in an administrator console recolours the arrow on shortcuts, for all users. `arrow --restore` brings the old one back. Explorer may show the new arrow only after the next sign-in.
+
+`cargo run --release -- system` in the same console changes folders, drives, the Recycle Bin, This PC and Network. The files of Windows stay as they are: only the settings that point to an icon change. The old settings are kept, and `system --restore` brings them back. The icons of file types (.txt, .pdf and so on) are not changed.
 
 ## Wallpapers
 

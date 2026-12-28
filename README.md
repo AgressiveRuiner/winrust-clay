@@ -57,6 +57,18 @@ powershell -ExecutionPolicy Bypass -File windows.ps1
 powershell -ExecutionPolicy Bypass -File windows.ps1 -Restore
 ```
 
+## Значки на рабочем столе
+
+Программа из папки [icons](icons) перерисовывает значки ярлыков в одном стиле: одинаковые тёмные плитки со светлым знаком и терракотовыми деталями. Меняется только значок ярлыка, сами программы остаются как были. Нужен [Rust](https://rustup.rs):
+
+```powershell
+git clone https://github.com/AgressiveRuiner/winrust-clay
+cd winrust-clay\icons
+cargo run --release -- apply
+```
+
+Общий рабочий стол меняет `cargo run --release -- apply --public` в консоли администратора. Прежние ярлыки программа сохраняет, их возвращает `restore` вместо `apply`. Папки, файлы и «Корзина» не меняются.
+
 ## Цвета
 
 | Роль | Цвет |

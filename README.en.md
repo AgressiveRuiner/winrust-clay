@@ -55,4 +55,16 @@ It needs no administrator rights and changes only your own account's settings. I
 powershell -ExecutionPolicy Bypass -File windows.ps1 -Restore
 ```
 
+## Desktop icons
+
+The program in [icons](icons) redraws the desktop's shortcut icons in one look: equal dark tiles with a light sign and terracotta details. Only the shortcut's icon changes, the programs stay as they are. It needs [Rust](https://rustup.rs):
+
+```powershell
+git clone https://github.com/AgressiveRuiner/winrust-clay
+cd winrust-clay\icons
+cargo run --release -- apply
+```
+
+`cargo run --release -- apply --public` in an administrator console does the desktop shared by all users. The old shortcuts are kept, and `restore` instead of `apply` brings them back. Folders, files and the Recycle Bin are not changed.
+
 License: [MIT](LICENSE).

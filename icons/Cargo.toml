@@ -1,0 +1,15 @@
+[package]
+name = "clay-icons"
+version = "0.1.0"
+edition = "2024"
+license = "MIT"
+description = "Desktop shortcuts with icons in one look: glyphs in the Clay colours on equal tiles"
+
+[target.'cfg(windows)'.dependencies]
+windows = { version = "0.62", features = ["Win32_Foundation", "Win32_Graphics_Gdi", "Win32_Storage_FileSystem", "Win32_System_Com", "Win32_UI_Shell", "Win32_UI_Shell_Common"] }
+
+[profile.release]
+opt-level = "s"
+lto = true
+panic = "abort"
+strip = true

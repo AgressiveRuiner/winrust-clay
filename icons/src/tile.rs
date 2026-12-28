@@ -1,0 +1,200 @@
+//! App icons in one look: every icon becomes a glyph in the style's own colours on the same rounded tile
+//! (Opt::IconTiles). The programs and their files stay as they are, only what the bar draws changes. Pure pixel work.
+
+/// The colours of a tile, 0xRRGGBB.
+#[derive(Clone, Copy)]
+pub(crate) struct Look {
+    pub(crate) tile: u32,
+    pub(crate) edge: u32,
+    pub(crate) light: u32, // the glyph
+    pub(crate) accent: u32, // its darker parts
+    pub(crate) square: bool,
+}
+
+/// How much of the tile the glyph takes.
+const GLYPH: f32 = 0.62;
+
+type Rgb = [f32; 3];
+
+fn rgb(c: u32) -> Rgb {
+    [16, 8, 0].map(|s| ((c >> s) & 255) as f32)
+}
+
+fn dist(a: Rgb, b: Rgb) -> f32 {
+    (0..3).map(|i| (a[i] - b[i]).powi(2)).sum::<f32>().sqrt()
+}
+
+fn blend(a: Rgb, b: Rgb, t: f32) -> Rgb {
+    [0, 1, 2].map(|i| a[i] + (b[i] - a[i]) * t)
+}
+
+fn median(px: impl Iterator<Item = Rgb>) -> Option<Rgb> {
+    let px: Vec<Rgb> = px.collect();
+    if px.is_empty() {
+        return None;
+    }
+    Some([0, 1, 2].map(|i| {
+        let mut v: Vec<f32> = px.iter().map(|p| p[i]).collect();
+        let mid = v.len() / 2;
+        *v.select_nth_unstable_by(mid, f32::total_cmp).1
+    }))
+}
+
+/// left, top, right, bottom of the pixels `on` holds for.
+fn bounds(n: usize, on: impl Fn(usize) -> bool) -> Option<[usize; 4]> {
+    let mut b = [n, n, 0, 0];
+    for i in (0..n * n).filter(|&i| on(i)) {
+        let (x, y) = (i % n, i / n);
+        b = [b[0].min(x), b[1].min(y), b[2].max(x + 1), b[3].max(y + 1)];
+    }
+    (b[2] > b[0]).then_some(b)
+}
+
+/// The icon's glyph: its colour and coverage per pixel. An icon that is a plate of one colour with a sign on it (a
+/// messenger's circle, a letter on a square) gives only the sign: the tile takes the plate's place. Any other keeps
+/// its shape, its dark parts in the accent colour and its light ones in the text's.
+fn glyph(src: &[u32], n: usize, look: Look) -> Option<Vec<(Rgb, f32)>> {
+    let px: Vec<(Rgb, f32)> = src.iter().map(|&p| {
+        let a = p >> 24;
+        (if a == 0 { [0.0; 3] } else { rgb(p).map(|c| (c * 255.0 / a as f32).min(255.0)) }, a as f32 / 255.0)
+    }).collect();
+    let solid = |i: usize| px[i].1 > 0.5;
+    let area = (0..n * n).filter(|&i| solid(i)).count();
+    let b = bounds(n, |i| px[i].1 > 0.12)?;
+    if area == 0 {
+        return None;
+    }
+    // the shape's rim, a few pixels wide
+    let k = (n / 24).max(1);
+    let rim = |i: usize| {
+        let (x, y) = (i % n, i / n);
+        solid(i) && (x < k || y < k || x + k >= n || y + k >= n || !solid(i - k) || !solid(i + k) || !solid(i - k * n) || !solid(i + k * n))
+    };
+    let (light, accent) = (rgb(look.light), rgb(look.accent));
+    let plate = median((0..n * n).filter(|&i| rim(i)).map(|i| px[i].0))?;
+    let near = |i: usize| dist(px[i].0, plate) < 90.0;
+    let share = |of: usize, all: usize| of as f32 / all.max(1) as f32;
+    let filled = share(area, (b[2] - b[0]) * (b[3] - b[1]));
+    let same = share((0..n * n).filter(|&i| solid(i) && near(i)).count(), area);
+    let rims = (0..n * n).filter(|&i| rim(i)).count();
+    let same_rim = share((0..n * n).filter(|&i| rim(i) && near(i)).count(), rims);
+    let sign = |i: &usize| solid(*i) && dist(px[*i].0, plate) >= 110.0;
+    let signs = share((0..n * n).filter(sign).count(), area);
+    if filled > 0.6 && same_rim > 0.8 && (0.35..0.97).contains(&same) && signs > 0.03 {
+        let to = median((0..n * n).filter(sign).map(|i| px[i].0))?;
+        let v = [0, 1, 2].map(|i| to[i] - plate[i]);
+        let len: f32 = v.iter().map(|c| c * c).sum();
+        return Some(px.iter().map(|(c, a)| {
+            let t = (0..3).map(|i| (c[i] - plate[i]) * v[i]).sum::<f32>() / len;
+            (light, (((t.clamp(0.0, 1.0) * a) - 0.25) / 0.6).clamp(0.0, 1.0))
+        }).collect());
+    }
+    let lum = |c: Rgb| c[0] * 0.299 + c[1] * 0.587 + c[2] * 0.114;
+    let mut l: Vec<f32> = (0..n * n).filter(|&i| solid(i)).map(|i| lum(px[i].0)).collect();
+    l.sort_unstable_by(f32::total_cmp);
+    let (lo, hi) = (l[l.len() * 4 / 100], l[(l.len() * 96 / 100).min(l.len() - 1)]);
+    Some(px.iter().map(|&(c, a)| {
+        let t = if hi - lo < 30.0 { 1.0 } else { ((lum(c) - lo) / (hi - lo)).clamp(0.0, 1.0) };
+        (blend(accent, light, t), a)
+    }).collect())
+}
+
+/// Inside a rounded square from `m` to `s - m` with corners of radius `r`.
+fn inside(x: f32, y: f32, s: f32, m: f32, r: f32) -> bool {
+    let d = |v: f32| ((m + r) - v).max(v - (s - m - r)).max(0.0);
+    let edge = |v: f32| v >= m && v <= s - m;
+    edge(x) && edge(y) && d(x).powi(2) + d(y).powi(2) <= r * r
+}
+
+/// The icon `src` (`n` x `n`, premultiplied ARGB) as a tile `size` px wide, premultiplied ARGB. None: nothing to show.
+pub(crate) fn tile(src: &[u32], n: usize, size: usize, look: Look) -> Option<Vec<u32>> {
+    let g = glyph(src, n, look)?;
+    let b = bounds(n, |i| g[i].1 > 0.25)?;
+    let s = size as f32;
+    let (w, h) = ((b[2] - b[0]) as f32, (b[3] - b[1]) as f32);
+    let k = w.max(h) / (s * GLYPH); // source pixels per tile pixel
+    let (cx, cy) = (b[0] as f32 + w / 2.0, b[1] as f32 + h / 2.0);
+    let r = if look.square { 0.0 } else { s * 0.24 };
+    let line = (s / 28.0).max(1.0);
+    let (tile, edge) = (rgb(look.tile), rgb(look.edge));
+    let steps = (k.ceil() as usize).clamp(4, 8);
+    let mut out = Vec::with_capacity(size * size);
+    for i in 0..size * size {
+        let (mut sum, mut cover) = ([0.0; 3], 0.0);
+        for j in 0..steps * steps {
+            let at = |v: usize, c: usize| v as f32 + (c as f32 + 0.5) / steps as f32;
+            let (x, y) = (at(i % size, j % steps), at(i / size, j / steps));
+            if !inside(x, y, s, 0.0, r) {
+                continue;
+            }
+            let mut c = if inside(x, y, s, line, (r - line).max(0.0)) { tile } else { edge };
+            let (sx, sy) = ((x - s / 2.0) * k + cx, (y - s / 2.0) * k + cy);
+            if sx >= 0.0 && sy >= 0.0 && (sx as usize) < n && (sy as usize) < n {
+                let (gc, ga) = g[sy as usize * n + sx as usize];
+                c = blend(c, gc, ga);
+            }
+            (0..3).for_each(|i| sum[i] += c[i]);
+            cover += 1.0;
+        }
+        let all = (steps * steps) as f32;
+        let ch = |i: usize| (sum[i] / all).round() as u32;
+        out.push(((cover * 255.0 / all).round() as u32) << 24 | ch(0) << 16 | ch(1) << 8 | ch(2));
+    }
+    Some(out)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    const LOOK: Look = Look { tile: 0x2F2C2A, edge: 0x4A4441, light: 0xEFEFEF, accent: 0xD97757, square: false };
+    const N: usize = 48;
+
+    fn icon(f: impl Fn(i32, i32) -> u32) -> Vec<u32> {
+        (0..N * N).map(|i| f((i % N) as i32 - 24, (i / N) as i32 - 24)).collect()
+    }
+
+    fn at(t: &[u32], x: usize, y: usize) -> u32 {
+        t[y * 32 + x]
+    }
+
+    #[test]
+    fn a_sign_on_a_plate_leaves_the_plate_behind() {
+        // a white square on a blue circle, as a messenger has it
+        let src = icon(|x, y| if x.abs() < 9 && y.abs() < 9 { 0xFFFF_FFFF } else if x * x + y * y < 23 * 23 { 0xFF2A_ABEE } else { 0 });
+        let t = tile(&src, N, 32, LOOK).unwrap();
+        assert_eq!(at(&t, 16, 16), 0xFFEF_EFEF);
+        assert_eq!(at(&t, 16, 3), 0xFF2F_2C2A, "no blue is left around the sign");
+        assert_eq!(at(&t, 0, 0) >> 24, 0, "the corner is cut");
+    }
+
+    #[test]
+    fn a_plain_shape_is_drawn_in_the_text_colour() {
+        let src = icon(|x, y| if x.abs() + y.abs() < 20 { 0xFF58_65F2 } else { 0 });
+        let t = tile(&src, N, 32, LOOK).unwrap();
+        assert_eq!(at(&t, 16, 16), 0xFFEF_EFEF);
+    }
+
+    #[test]
+    fn a_colourful_icon_keeps_its_parts_apart() {
+        // half dark green, half yellow
+        let src = icon(|x, y| if x * x + y * y >= 23 * 23 { 0 } else if x < 0 { 0xFF0B_6B3A } else { 0xFFFF_D54A });
+        let t = tile(&src, N, 32, LOOK).unwrap();
+        assert_eq!((at(&t, 10, 16), at(&t, 22, 16)), (0xFFD9_7757, 0xFFEF_EFEF));
+    }
+
+    #[test]
+    fn every_icon_takes_the_same_room() {
+        let extent = |half: i32| {
+            let src = icon(|x, y| if x.abs() < half && y.abs() < half { 0xFF58_65F2 } else { 0 });
+            let t = tile(&src, N, 32, LOOK).unwrap();
+            (0..32).filter(|&x| at(&t, x, 16) == 0xFFEF_EFEF).count()
+        };
+        assert!(extent(6).abs_diff(extent(24)) <= 1);
+    }
+
+    #[test]
+    fn an_empty_icon_gives_nothing() {
+        assert!(tile(&[0; N * N], N, 32, LOOK).is_none());
+    }
+}

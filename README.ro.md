@@ -57,4 +57,16 @@ Nu are nevoie de drepturi de administrator și schimbă doar setările contului 
 powershell -ExecutionPolicy Bypass -File windows.ps1 -Restore
 ```
 
+## Pictogramele de pe desktop
+
+Programul din [icons](icons) redesenează pictogramele comenzilor rapide în același stil: plăci închise egale, cu un semn deschis și detalii teracotă. Se schimbă doar pictograma comenzii rapide, programele rămân neschimbate. Aveți nevoie de [Rust](https://rustup.rs):
+
+```powershell
+git clone https://github.com/AgressiveRuiner/winrust-clay
+cd winrust-clay\icons
+cargo run --release -- apply
+```
+
+`cargo run --release -- apply --public` într-o consolă de administrator schimbă desktopul comun. Comenzile vechi sunt păstrate, iar `restore` în loc de `apply` le readuce. Folderele, fișierele și Coșul de reciclare nu se schimbă.
+
 Licență: [MIT](LICENSE).

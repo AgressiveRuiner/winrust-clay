@@ -44,6 +44,16 @@ const FOLDERS: [(&GUID, &str); 6] = [
     (&FOLDERID_Videos, "videos"), (&FOLDERID_Desktop, "desktop"),
 ];
 
+/// The same folders in the side pane of Explorer: it asks their classes, not desktop.ini. Each has two.
+const PANE: [(&str, &str); 11] = [
+    ("{B4BFCC3A-DB2C-424C-B029-7FE99A87C641}", "desktop"),
+    ("{088e3905-0323-4b02-9826-5d99428e115f}", "downloads"), ("{374DE290-123F-4565-9164-39C4925E467B}", "downloads"),
+    ("{d3162b92-9365-467a-956b-92703aca08af}", "documents"), ("{A8CDFF1C-4878-43be-B5FD-F8091C1C60D0}", "documents"),
+    ("{24ad3ad4-a569-4530-98e1-ab02f9417aa8}", "pictures"), ("{3ADD1653-EB32-4cb0-BBD7-DFA0ABB5ACCA}", "pictures"),
+    ("{3dfdf296-dbec-4fb4-81d1-6a3438bcf4de}", "music"), ("{1CF1260C-4DD0-4ebb-811F-33C572699FDE}", "music"),
+    ("{f86fa3ab-70d2-4fc7-9c99-fcbf05467f3a}", "videos"), ("{A0953C92-50DC-43bf-BE83-3742FED03C9C}", "videos"),
+];
+
 /// A registry value that names an icon.
 #[derive(Clone, PartialEq, Eq, PartialOrd, Ord)]
 struct Spot {
@@ -113,6 +123,7 @@ fn spots() -> Vec<(Spot, &'static str)> {
     let mut v: Vec<_> = NUMBERS.iter().map(|&(n, icon)| (Spot::new(true, format!(r"{EXPLORER}\Shell Icons"), n), icon)).collect();
     v.push((Spot::new(true, format!(r"{EXPLORER}\DriveIcons\{system}\DefaultIcon"), ""), "system-drive"));
     v.extend(DESKTOP.iter().map(|&(id, icon)| (Spot::new(false, format!(r"{EXPLORER}\CLSID\{id}\DefaultIcon"), ""), icon)));
+    v.extend(PANE.iter().map(|&(id, icon)| (Spot::new(false, format!(r"Software\Classes\CLSID\{id}\DefaultIcon"), ""), icon)));
     let bin = format!(r"{EXPLORER}\CLSID\{BIN}\DefaultIcon");
     v.push((Spot::new(false, bin.clone(), "empty"), "bin"));
     v.push((Spot::new(false, bin.clone(), "full"), "bin-full"));

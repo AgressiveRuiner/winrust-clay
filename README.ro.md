@@ -87,6 +87,8 @@ cargo run --release -- apply
 
 `cargo run --release -- system` în aceeași consolă schimbă folderele, unitățile, Coșul de reciclare, Acest PC și Rețea. Fișierele Windows rămân neatinse: se schimbă doar setările care indică pictograma. Setările vechi sunt păstrate, iar `system --restore` le readuce. Pictogramele tipurilor de fișiere (.txt, .pdf etc.) nu se schimbă.
 
+Folderele care conțin ceva sunt desenate mare de Windows cu propria imagine a conținutului. `cargo run --release -- folders` repară asta pentru folderele de pe desktop și nu cere drepturi de administrator. Înapoi: `folders --restore`.
+
 ## Imagini de fundal
 
 ![Imaginile de fundal „Straturi” și „Roata”](wallpaper/preview.jpg)

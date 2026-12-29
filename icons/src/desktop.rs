@@ -32,7 +32,7 @@ pub fn folder(id: &GUID) -> Res<PathBuf> {
 
 /// The desktop, and where its old shortcuts and new icons are kept. For the shared desktop that is a folder other
 /// users cannot write to: what is put back there is put back by an administrator.
-fn places(public: bool) -> Res<(PathBuf, PathBuf)> {
+pub fn places(public: bool) -> Res<(PathBuf, PathBuf)> {
     let (desk, data) = if public { (&FOLDERID_PublicDesktop, &FOLDERID_ProgramData) } else { (&FOLDERID_Desktop, &FOLDERID_LocalAppData) };
     unsafe { CoInitializeEx(None, COINIT_APARTMENTTHREADED).ok()? };
     Ok((folder(desk)?, folder(data)?.join("winrust-clay").join("icons")))
@@ -96,7 +96,7 @@ fn ours(path: &Path, home: &Path) -> bool {
     link_icon(path, None).is_ok_and(|i| i.to_lowercase().starts_with(&mark))
 }
 
-fn changed(path: &Path) {
+pub fn changed(path: &Path) {
     let p = HSTRING::from(path);
     unsafe { SHChangeNotify(SHCNE_UPDATEITEM, SHCNF_PATHW | SHCNF_FLUSH, Some(p.as_ptr() as _), None) };
 }

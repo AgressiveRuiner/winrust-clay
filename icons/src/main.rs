@@ -5,6 +5,7 @@
 //!   clay-icons restore [--public]
 //!   clay-icons arrow [--restore]         the arrow on every shortcut, for all users (as administrator)
 //!   clay-icons system [--restore]        folders, drives, the Recycle Bin, This PC (as administrator)
+//!   clay-icons folders [--restore]       the folders on your desktop, which Windows else draws with what is in them
 //!   clay-icons preview FOLDER [--public]   the new icons as files, no shortcut is touched
 //!
 //! `apply --keep "Name"`, as many times as needed, leaves a shortcut as it is.
@@ -24,6 +25,8 @@ mod url;
 #[cfg(windows)]
 mod desktop;
 #[cfg(windows)]
+mod folders;
+#[cfg(windows)]
 mod system;
 
 #[cfg(windows)]
@@ -41,9 +44,11 @@ fn main() -> std::process::ExitCode {
         }
         Some("system") if args.iter().any(|a| a == "--restore") => system::restore(),
         Some("system") => system::apply(),
+        Some("folders") if args.iter().any(|a| a == "--restore") => folders::restore(),
+        Some("folders") => folders::apply(),
         Some("arrow") => desktop::set_arrow(args.iter().any(|a| a == "--restore")),
         Some("restore") => desktop::restore(public),
-        _ => Err("clay-icons apply [--public] [--keep NAME] | restore [--public] | preview FOLDER [--public] | arrow [--restore] | system [--restore]".into()),
+        _ => Err("clay-icons apply [--public] [--keep NAME] | restore [--public] | preview FOLDER [--public] | arrow [--restore] | system [--restore] | folders [--restore]".into()),
     };
     match done {
         Ok(0) => std::process::ExitCode::SUCCESS,

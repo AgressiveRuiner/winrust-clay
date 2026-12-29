@@ -85,6 +85,8 @@ cargo run --release -- apply
 
 `cargo run --release -- system` in the same console changes folders, drives, the Recycle Bin, This PC and Network. The files of Windows stay as they are: only the settings that point to an icon change. The old settings are kept, and `system --restore` brings them back. The icons of file types (.txt, .pdf and so on) are not changed.
 
+Windows draws a large folder that has something in it with its own picture of the contents. `cargo run --release -- folders` fixes that for the folders on your desktop and needs no administrator. To undo it: `folders --restore`.
+
 ## Wallpapers
 
 ![The Layers and Wheel wallpapers](wallpaper/preview.jpg)

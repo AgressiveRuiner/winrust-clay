@@ -1,0 +1,99 @@
+# Собирает правки WinRust, программы и загрузчик, ставит всё на чистую Windows и возвращает как было.
+# Выпуск появляется сам, когда в loader/Cargo.toml новая версия и ветка main.
+name: Загрузчик
+
+on:
+  push:
+    paths: ['loader/**', 'icons/**', 'apps/**', 'windows.ps1', '.github/workflows/loader.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  # Ветка plus-v090: WinRust 0.9.0 и все правки поверх неё
+  WINRUST: 78d7ad61526eda9931a96c8850f9332808a3de6a
+
+jobs:
+  winrust:
+    name: Правки WinRust
+    runs-on: windows-latest
+    timeout-minutes: 90
+    steps:
+      - name: Взять прошлую сборку
+        id: done
+        uses: actions/cache@v6
+        with:
+          path: out
+          key: winrust-${{ env.WINRUST }}
+      - name: Получить код
+        if: steps.done.outputs.cache-hit != 'true'
+        uses: actions/checkout@v7
+        with:
+          repository: AgressiveRuiner/WinRust
+          ref: ${{ env.WINRUST }}
+          path: src
+      - name: Собрать
+        if: steps.done.outputs.cache-hit != 'true'
+        shell: pwsh
+        run: |
+          New-Item out -ItemType Directory -Force | Out-Null
+          Push-Location src
+          cargo build --release --locked -p topbar -p rust-explorer -p rs-shell -p rust-settings -p wintools
+          if ($LASTEXITCODE) { throw 'не собралось' }
+          Pop-Location; Push-Location src\plugins\rust-search
+          cargo build --release --locked --bin rs-launcher
+          if ($LASTEXITCODE) { throw 'rs-launcher не собрался' }
+          Pop-Location
+          foreach ($n in 'topbar', 'rust-explorer', 'rs-shell', 'rust-settings', 'wintools') { Copy-Item "src\target\release\$n.exe" out }
+          Copy-Item src\plugins\rust-search\target\release\rs-launcher.exe out
+          Get-Content src\LICENSE-MIT, src\LICENSE-APACHE | Set-Content out\WinRust-LICENSE.txt
+      - name: Тесты изменённых программ
+        if: steps.done.outputs.cache-hit != 'true'
+        shell: pwsh
+        run: |
+          Push-Location src
+          cargo test --locked -p topbar -p rust-explorer -p rs-shell -p rust-settings -p wintools --no-fail-fast
+          if ($LASTEXITCODE) { throw 'тесты не прошли' }
+      - uses: actions/upload-artifact@v7
+        with: { name: part-winrust, path: out, if-no-files-found: error }
+
+  program:
+    name: ${{ matrix.repo }}
+    runs-on: windows-latest
+    timeout-minutes: 45
+    strategy:
+      matrix:
+        include:
+          - { repo: clipcopilot, exe: clipcopilot, ref: ccb730a1aa5a105abf7643ce9f0450b198321c39 }
+          - { repo: textcopilot, exe: textcopilot, ref: 2e6305d0eaec353b17188b5e82ea8e8a1c63cce7 }
+          - { repo: leveler, exe: leveler, ref: 856a7c3a4fb364051898341d3b9827d8015ef6dd }
+          - { repo: sharkpult, exe: sharkpult, ref: bb6b6f78457e3de367a968aed41b02a9275a12fa }
+          - { repo: clay-panel, exe: claypanel, ref: fbf47b566f71b35c6139109a694584263358bdf5 }
+    steps:
+      - name: Взять прошлую сборку
+        id: done
+        uses: actions/cache@v6
+        with:
+          path: out
+          key: ${{ matrix.repo }}-${{ matrix.ref }}
+      - name: Получить код
+        if: steps.done.outputs.cache-hit != 'true'
+        uses: actions/checkout@v7
+        with:
+          repository: AgressiveRuiner/${{ matrix.repo }}
+          ref: ${{ matrix.ref }}
+          path: src
+      - name: Собрать
+        if: steps.done.outputs.cache-hit != 'true'
+        shell: pwsh
+        run: |
+          rustup toolchain install stable --profile minimal
+          New-Item out -ItemType Directory -Force | Out-Null
+          Push-Location src
+          cargo +stable build --release --locked
+          if ($LASTEXITCODE) { throw 'не собралось' }
+          Pop-Location
+          Copy-Item "src\target\release\${{ matrix.exe }}.exe" out
+      - uses: actions/upload-artifact@v7
+        with: { name: 'part-${{ matrix.repo }}', path: out, if-no-files-found: error }

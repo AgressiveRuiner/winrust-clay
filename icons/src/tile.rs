@@ -11,8 +11,56 @@ pub(crate) struct Look {
     pub(crate) square: bool,
 }
 
+impl Look {
+    /// The same look in the colour `hue`: the tile and its edge take a little of it, the glyph's parts all of it.
+    pub(crate) fn with(self, hue: u32) -> Self {
+        let mix = |c: u32, t: f32| blend(rgb(c), rgb(hue), t).iter().fold(0, |all, v| all << 8 | v.round() as u32);
+        Self { tile: mix(self.tile, 0.17), edge: mix(self.tile, 0.55), accent: hue, ..self }
+    }
+}
+
+pub(crate) const CLAY: u32 = 0xE08668;
+pub(crate) const SAND: u32 = 0xE0B36A;
+pub(crate) const SAGE: u32 = 0x9CC48A;
+pub(crate) const TEAL: u32 = 0x74C2B4;
+pub(crate) const SKY: u32 = 0x8AB4D8;
+pub(crate) const PLUM: u32 = 0xC3A0DC;
+pub(crate) const ROSE: u32 = 0xE39AAE;
+
+/// The colour of the set that is nearest to the icon's own: a green icon stays green, only calmer. Clay for grey ones.
+pub(crate) fn hue(src: &[u32]) -> u32 {
+    let (mut wheel, mut all) = ([0.0f32; 36], 0.0f32);
+    for &p in src.iter().filter(|&&p| p >> 24 > 127) {
+        let a = (p >> 24) as f32;
+        let c = rgb(p).map(|v| v / a);
+        let (hi, lo) = (c[0].max(c[1]).max(c[2]), c[0].min(c[1]).min(c[2]));
+        let d = hi - lo;
+        all += 1.0;
+        if d < 0.12 {
+            continue;
+        }
+        let h = if hi == c[0] { ((c[1] - c[2]) / d).rem_euclid(6.0) } else if hi == c[1] { (c[2] - c[0]) / d + 2.0 } else { (c[0] - c[1]) / d + 4.0 };
+        wheel[(h * 6.0) as usize % 36] += d;
+    }
+    let near = |i: usize| wheel[(i + 35) % 36] + wheel[i] + wheel[(i + 1) % 36];
+    let best = (0..36).max_by(|&a, &b| near(a).total_cmp(&near(b))).unwrap_or(0);
+    if near(best) < all * 0.03 {
+        return CLAY;
+    }
+    match best * 10 {
+        0..30 => CLAY,
+        30..70 => SAND,
+        70..150 => SAGE,
+        150..190 => TEAL,
+        190..250 => SKY,
+        250..310 => PLUM,
+        310..345 => ROSE,
+        _ => CLAY,
+    }
+}
+
 /// How much of the tile the glyph takes.
-const GLYPH: f32 = 0.62;
+const GLYPH: f32 = 0.66;
 
 type Rgb = [f32; 3];
 
@@ -106,10 +154,41 @@ fn glyph(src: &[u32], n: usize, look: Look) -> Option<Vec<(Rgb, f32)>> {
     let mut l: Vec<f32> = (0..n * n).filter(|&i| solid(i)).map(|i| lum(px[i].0)).collect();
     l.sort_unstable_by(f32::total_cmp);
     let (lo, hi) = (l[l.len() * 4 / 100], l[(l.len() * 96 / 100).min(l.len() - 1)]);
-    Some(px.iter().map(|&(c, a)| {
-        let t = if hi - lo < 30.0 { 1.0 } else { ((lum(c) - lo) / (hi - lo)).clamp(0.0, 1.0) };
-        (blend(accent, light, t), a)
+    let mid = split(&l);
+    let half = ((hi - lo) * 0.12).max(1.0);
+    // a white sign on a plate of many shades: the tile takes the plate's place here too
+    let grey = |c: Rgb| c[0].max(c[1]).max(c[2]) - c[0].min(c[1]).min(c[2]) < 60.0;
+    let bright = (0..n * n).filter(|&i| solid(i) && lum(px[i].0) > mid).count();
+    let white = share((0..n * n).filter(|&i| solid(i) && lum(px[i].0) > mid && grey(px[i].0)).count(), bright) > 0.5;
+    let bare = white && hi - lo >= 30.0 && filled > 0.7 && (0.05..0.7).contains(&share(bright, area));
+    // the gleam along the plate's edge is no part of the sign: only what lies by something thick stays
+    let r = (n / 85).max(1);
+    let block = |i: usize, r: usize, all: bool, on: &dyn Fn(usize) -> bool| {
+        let (x, y) = (i % n, i / n);
+        let mut cells = (y.saturating_sub(r)..(y + r + 1).min(n)).flat_map(|y| (x.saturating_sub(r)..(x + r + 1).min(n)).map(move |x| y * n + x));
+        if all { cells.all(on) } else { cells.any(on) }
+    };
+    let thick: Vec<bool> = (0..n * n).map(|i| bare && block(i, r, true, &|j| lum(px[j].0) * px[j].1 > mid)).collect();
+    Some(px.iter().enumerate().map(|(i, &(c, a))| {
+        // two clear tones: shades in between would run together at the size of a desktop icon
+        let t = if hi - lo < 30.0 { 1.0 } else { ((lum(c) - mid) / half / 2.0 + 0.5).clamp(0.0, 1.0) };
+        if bare { (light, if block(i, r * 3, false, &|j| thick[j]) { a * t } else { 0.0 }) } else { (blend(accent, light, t), a) }
     }).collect())
+}
+
+/// The brightness that parts the dark pixels from the light ones best (Otsu's method); `l` is sorted.
+fn split(l: &[f32]) -> f32 {
+    let sum: f32 = l.iter().sum();
+    let (mut under, mut best) = (0.0, (0.0, l[0]));
+    for i in 1..l.len() {
+        under += l[i - 1];
+        let (a, b) = (i as f32, (l.len() - i) as f32);
+        let gap = a * b * (under / a - (sum - under) / b).powi(2);
+        if gap > best.0 {
+            best = (gap, (l[i - 1] + l[i]) / 2.0);
+        }
+    }
+    best.1
 }
 
 /// Inside a rounded square from `m` to `s - m` with corners of radius `r`.
@@ -199,6 +278,30 @@ mod tests {
         let src = icon(|x, y| if y.abs() >= 12 || x.abs() >= 12 { 0xFF10_1010 } else if x < 0 { 0xFFFF_3030 } else { 0xFF30_C0FF });
         let t = tile(&src, N, 32, LOOK).unwrap();
         assert_eq!(at(&t, 8, 8), 0xFFD9_7757, "the plate stays, in the accent colour");
+    }
+
+    #[test]
+    fn an_icon_keeps_its_own_colour_in_a_calmer_tone() {
+        let of = |c: u32| hue(&icon(|x, y| if x * x + y * y < 400 { 0xFF00_0000 | c } else { 0 }));
+        assert_eq!([0x2AABEE, 0x76B900, 0xE02020, 0xFFD040, 0x808080].map(of), [SKY, SAGE, CLAY, SAND, CLAY]);
+    }
+
+    #[test]
+    fn a_white_sign_on_a_shaded_plate_stands_on_the_tile() {
+        // the plate goes from black to blue
+        let src = icon(|x, y| if x.abs() < 9 && y.abs() < 9 { 0xFFFF_FFFF } else { 0xFF00_0000 | ((24 + y) as u32 * 4) });
+        let t = tile(&src, N, 32, LOOK).unwrap();
+        assert_eq!((at(&t, 16, 16), at(&t, 16, 3)), (0xFFEF_EFEF, 0xFF2F_2C2A));
+    }
+
+    #[test]
+    fn a_glyph_has_two_clear_tones() {
+        // a soft slope of greys, as on a shaded picture
+        let src = icon(|x, _| 0xFF00_0000 | (0x010100 * (128 + 4 * x) as u32));
+        let t = tile(&src, N, 64, LOOK).unwrap();
+        let row: Vec<u32> = (12..52).map(|x| t[32 * 64 + x]).collect();
+        let clear = row.iter().filter(|&&p| p == 0xFFEF_EFEF || p == 0xFFD9_7757).count();
+        assert!(clear * 10 >= row.len() * 7, "{clear} of {}", row.len());
     }
 
     #[test]

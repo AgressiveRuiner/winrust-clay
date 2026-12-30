@@ -2,7 +2,7 @@
 //! icon is set for folders; only a folder with an icon of its own shows that one.
 
 use crate::desktop::{LOOK, Res, SIZES, changed, places};
-use crate::{glyphs, ico, ini};
+use crate::{glyphs, ico, ini, tile};
 use std::os::windows::fs::MetadataExt;
 use std::path::{Path, PathBuf};
 use windows::Win32::Storage::FileSystem::{FILE_ATTRIBUTE_READONLY, FILE_FLAGS_AND_ATTRIBUTES, SetFileAttributesW};
@@ -26,8 +26,8 @@ fn set_icon(dir: &Path, icon: &Path) -> Res<()> {
 pub fn apply() -> Res<usize> {
     let (desk, home) = places(false)?;
     std::fs::create_dir_all(&home)?;
-    let icon = home.join("folder.ico");
-    std::fs::write(&icon, ico::encode(&SIZES.map(|n| (n, glyphs::draw(&glyphs::FOLDER, n, LOOK)))))?;
+    let icon = ico::path(&home, "folder");
+    std::fs::write(&icon, ico::encode(&SIZES.map(|n| (n, glyphs::draw(&glyphs::FOLDER, n, LOOK.with(tile::CLAY))))))?;
     let list = home.join("folders.tsv");
     let mut kept = std::fs::read_to_string(&list).unwrap_or_default();
     let mut failed = 0;
@@ -36,6 +36,18 @@ pub fn apply() -> Res<usize> {
     for dir in dirs {
         let name = dir.file_name().unwrap_or_default().to_string_lossy().into_owned();
         let at = attributes(&dir)?;
+        if painted(&dir, &home) {
+            // its old state is written down already
+            match set_icon(&dir, &icon) {
+                Ok(()) => println!("drawn again: {name}"),
+                Err(e) => {
+                    failed += 1;
+                    println!("failed: {name}: {e}");
+                }
+            }
+            changed(&dir);
+            continue;
+        }
         if at & (HIDDEN | SYSTEM) != 0 || dir.join("desktop.ini").exists() {
             println!("skipped, hidden or with settings of its own: {name}");
             continue;
@@ -55,10 +67,15 @@ pub fn apply() -> Res<usize> {
     Ok(failed)
 }
 
+/// The folder shows an icon of ours.
+fn painted(dir: &Path, home: &Path) -> bool {
+    let home = home.to_string_lossy().to_lowercase();
+    std::fs::read(dir.join("desktop.ini")).ok().and_then(|b| ini::decode(&b)).is_some_and(|(t, _)| t.to_lowercase().contains(&home))
+}
+
 fn undo(dir: &Path, old: u32, home: &Path) -> Res<&'static str> {
     let file = dir.join("desktop.ini");
-    let ours = std::fs::read(&file).ok().and_then(|b| ini::decode(&b)).is_some_and(|(t, _)| t.to_lowercase().contains(&home.to_string_lossy().to_lowercase()));
-    if !ours {
+    if !painted(dir, home) {
         return Ok("skipped");
     }
     std::fs::remove_file(&file)?;

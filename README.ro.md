@@ -102,7 +102,7 @@ powershell -ExecutionPolicy Bypass -File apps.ps1 -Restore
 
 ## Pictogramele de pe desktop
 
-Programul din [icons](icons) redesenează pictogramele comenzilor rapide în același stil: plăci închise egale, cu un semn deschis și detalii teracotă. Se schimbă doar pictograma comenzii rapide, programele rămân neschimbate. Aveți nevoie de [Rust](https://rustup.rs):
+Programul din [icons](icons) redesenează pictogramele comenzilor rapide în același stil: plăci închise egale, cu un semn deschis, fiecare program în nuanța lui calmă. Se schimbă doar pictograma comenzii rapide, programele rămân neschimbate. Aveți nevoie de [Rust](https://rustup.rs):
 
 ```powershell
 git clone https://github.com/AgressiveRuiner/winrust-clay
@@ -114,7 +114,7 @@ cargo run --release -- apply
 
 `cargo run --release -- arrow` într-o consolă de administrator recolorează săgeata de pe comenzile rapide, pentru toți utilizatorii. `arrow --restore` o readuce pe cea veche. Explorer poate arăta săgeata nouă abia după următoarea conectare.
 
-`cargo run --release -- system` în aceeași consolă schimbă folderele, unitățile, Coșul de reciclare, Acest PC și Rețea. Fișierele Windows rămân neatinse: se schimbă doar setările care indică pictograma. Setările vechi sunt păstrate, iar `system --restore` le readuce. Pictogramele tipurilor de fișiere (.txt, .pdf etc.) nu se schimbă.
+`cargo run --release -- system` în aceeași consolă schimbă folderele, unitățile, Coșul de reciclare, Acest PC și Rețea. Fișierele Windows rămân neatinse: se schimbă doar setările care indică pictograma. Setările vechi sunt păstrate, iar `system --restore` le readuce. `cargo run --release -- files` schimbă pictogramele tipurilor de fișiere (.txt, .pdf, .html, arhive etc.), doar pentru dvs. și fără drepturi de administrator; `files --restore` le readuce.
 
 Folderele care conțin ceva sunt desenate mare de Windows cu propria imagine a conținutului. `cargo run --release -- folders` repară asta pentru folderele de pe desktop și nu cere drepturi de administrator. Înapoi: `folders --restore`.
 

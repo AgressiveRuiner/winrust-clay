@@ -100,7 +100,7 @@ powershell -ExecutionPolicy Bypass -File apps.ps1 -Restore
 
 ## Desktop icons
 
-The program in [icons](icons) redraws the desktop's shortcut icons in one look: equal dark tiles with a light sign and terracotta details. Only the shortcut's icon changes, the programs stay as they are. It needs [Rust](https://rustup.rs):
+The program in [icons](icons) redraws the desktop's shortcut icons in one look: equal dark tiles with a light sign, every program in a calm tone of its own colour. Only the shortcut's icon changes, the programs stay as they are. It needs [Rust](https://rustup.rs):
 
 ```powershell
 git clone https://github.com/AgressiveRuiner/winrust-clay
@@ -112,7 +112,7 @@ cargo run --release -- apply
 
 `cargo run --release -- arrow` in an administrator console recolours the arrow on shortcuts, for all users. `arrow --restore` brings the old one back. Explorer may show the new arrow only after the next sign-in.
 
-`cargo run --release -- system` in the same console changes folders, drives, the Recycle Bin, This PC and Network. The files of Windows stay as they are: only the settings that point to an icon change. The old settings are kept, and `system --restore` brings them back. The icons of file types (.txt, .pdf and so on) are not changed.
+`cargo run --release -- system` in the same console changes folders, drives, the Recycle Bin, This PC and Network. The files of Windows stay as they are: only the settings that point to an icon change. The old settings are kept, and `system --restore` brings them back. `cargo run --release -- files` changes the icons of file types (.txt, .pdf, .html, archives and so on), only for you and without administrator rights; `files --restore` undoes it.
 
 Windows draws a large folder that has something in it with its own picture of the contents. `cargo run --release -- folders` fixes that for the folders on your desktop and needs no administrator. To undo it: `folders --restore`.
 

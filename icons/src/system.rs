@@ -3,7 +3,7 @@
 
 use crate::desktop::{LOOK, Res, SIZES, folder};
 use crate::glyphs::{self, Glyph};
-use crate::{ico, ini};
+use crate::{ico, ini, tile};
 use std::collections::BTreeMap;
 use std::io::Write;
 use std::path::{Path, PathBuf};
@@ -22,16 +22,15 @@ use windows::core::{GUID, HSTRING};
 const EXPLORER: &str = r"Software\Microsoft\Windows\CurrentVersion\Explorer";
 const BIN: &str = "{645FF040-5081-101B-9F08-00AA002F954E}";
 
-const ICONS: [(&str, &Glyph); 17] = [
-    ("folder", &glyphs::FOLDER), ("folder-open", &glyphs::FOLDER_OPEN), ("documents", &glyphs::DOCUMENTS), ("downloads", &glyphs::DOWNLOADS),
-    ("pictures", &glyphs::PICTURES), ("music", &glyphs::MUSIC), ("videos", &glyphs::VIDEOS), ("desktop", &glyphs::DESKTOP), ("user", &glyphs::USER),
-    ("computer", &glyphs::COMPUTER), ("network", &glyphs::NETWORK), ("bin", &glyphs::BIN), ("bin-full", &glyphs::BIN_FULL), ("drive", &glyphs::DRIVE),
-    ("system-drive", &glyphs::SYSTEM_DRIVE), ("removable", &glyphs::REMOVABLE), ("disc", &glyphs::DISC),
-];
+const ICONS: [(&str, &Glyph, u32); 17] = [
+    ("folder", &glyphs::FOLDER, tile::CLAY), ("folder-open", &glyphs::FOLDER_OPEN, tile::CLAY), ("documents", &glyphs::DOCUMENTS, tile::SKY), ("downloads", &glyphs::DOWNLOADS, tile::SAGE),
+    ("pictures", &glyphs::PICTURES, tile::TEAL), ("music", &glyphs::MUSIC, tile::ROSE), ("videos", &glyphs::VIDEOS, tile::PLUM), ("desktop", &glyphs::DESKTOP, tile::SAND), ("user", &glyphs::USER, tile::PLUM),
+    ("computer", &glyphs::COMPUTER, tile::SKY), ("network", &glyphs::NETWORK, tile::TEAL), ("bin", &glyphs::BIN, tile::CLAY), ("bin-full", &glyphs::BIN_FULL, tile::CLAY), ("drive", &glyphs::DRIVE, tile::SAND),
+    ("system-drive", &glyphs::SYSTEM_DRIVE, tile::SKY), ("removable", &glyphs::REMOVABLE, tile::SAGE), ("disc", &glyphs::DISC, tile::ROSE)];
 
 /// The settings for all users, by the shell's numbers.
-const NUMBERS: [(&str, &str); 9] = [
-    ("3", "folder"), ("4", "folder-open"), ("7", "removable"), ("8", "drive"), ("9", "drive"), ("11", "disc"), ("15", "computer"), ("31", "bin"), ("32", "bin-full"),
+const NUMBERS: [(&str, &str); 10] = [
+    ("3", "folder"), ("4", "folder-open"), ("7", "removable"), ("8", "drive"), ("9", "drive"), ("11", "disc"), ("15", "computer"), ("31", "bin"), ("32", "bin-full"), ("77", "shield"),
 ];
 
 /// The icons of the desktop, for this user.
@@ -56,16 +55,16 @@ const PANE: [(&str, &str); 11] = [
 
 /// A registry value that names an icon.
 #[derive(Clone, PartialEq, Eq, PartialOrd, Ord)]
-struct Spot {
+pub struct Spot {
     machine: bool,
     key: String,
     name: String,
 }
 
-type Old = Option<(REG_VALUE_TYPE, String)>;
+pub type Old = Option<(REG_VALUE_TYPE, String)>;
 
 impl Spot {
-    fn new(machine: bool, key: String, name: &str) -> Self {
+    pub fn new(machine: bool, key: String, name: &str) -> Self {
         Self { machine, key, name: name.into() }
     }
 
@@ -73,7 +72,7 @@ impl Spot {
         if self.machine { HKEY_LOCAL_MACHINE } else { HKEY_CURRENT_USER }
     }
 
-    fn read(&self) -> Res<Old> {
+    pub fn read(&self) -> Res<Old> {
         let (mut buf, mut len, mut kind) = ([0u16; 2048], 4096u32, REG_VALUE_TYPE(0));
         let flags = RRF_RT_REG_SZ | RRF_RT_REG_EXPAND_SZ | RRF_NOEXPAND;
         let e = unsafe {
@@ -86,7 +85,7 @@ impl Spot {
         Ok(Some((kind, String::from_utf16_lossy(&buf[..buf.iter().position(|&c| c == 0).unwrap_or(0)]))))
     }
 
-    fn write(&self, value: &Old) -> Res<()> {
+    pub fn write(&self, value: &Old) -> Res<()> {
         let (key, name) = (HSTRING::from(&self.key), HSTRING::from(&self.name));
         match value {
             Some((kind, v)) => {
@@ -104,7 +103,7 @@ impl Spot {
     }
 
     /// One line of the list of old values.
-    fn line(&self, old: &Old) -> String {
+    pub fn line(&self, old: &Old) -> String {
         let (kind, v) = old.as_ref().map_or((0, ""), |(k, v)| (k.0, v.as_str()));
         format!("{}\t{}\t{}\t{kind}\t{v}\n", if self.machine { "machine" } else { "user" }, self.key, self.name)
     }
@@ -142,18 +141,24 @@ fn home() -> Res<PathBuf> {
 /// Writes the icons as files into `to`.
 pub fn icons(to: &Path) -> Res<()> {
     std::fs::create_dir_all(to)?;
-    for (name, g) in ICONS {
-        std::fs::write(to.join(format!("{name}.ico")), ico::encode(&SIZES.map(|n| (n, glyphs::draw(g, n, LOOK)))))?;
+    for (name, g, hue) in ICONS {
+        std::fs::write(ico::path(to, name), ico::encode(&SIZES.map(|n| (n, glyphs::draw(g, n, LOOK.with(hue))))))?;
     }
+    std::fs::write(ico::path(to, "shield"), ico::encode(&SIZES.map(|n| (n, glyphs::bare(&glyphs::SHIELD, n, LOOK.with(tile::SAND))))))?;
     Ok(())
 }
 
-fn old_values(home: &Path) -> BTreeMap<Spot, Old> {
+pub fn old_values(home: &Path) -> BTreeMap<Spot, Old> {
     std::fs::read_to_string(home.join("before.tsv")).unwrap_or_default().lines().filter_map(Spot::parse).collect()
 }
 
-fn mine(value: &str, home: &Path) -> bool {
+pub fn mine(value: &str, home: &Path) -> bool {
     value.to_lowercase().starts_with(&home.to_string_lossy().to_lowercase())
+}
+
+/// The registry value that names the icon `icon` of the folder `home`.
+pub fn value(home: &Path, icon: &str) -> Old {
+    Some((REG_SZ, format!("{},0", ico::path(home, icon).display())))
 }
 
 /// Hidden system files cannot be made anew, only written over.
@@ -161,14 +166,14 @@ fn write_over(path: &Path, bytes: &[u8]) -> Res<()> {
     Ok(std::fs::OpenOptions::new().write(true).truncate(true).open(path)?.write_all(bytes)?)
 }
 
-fn refresh() {
+pub fn refresh() {
     unsafe { SHChangeNotify(SHCNE_ASSOCCHANGED, SHCNF_IDLIST | SHCNF_FLUSH, None, None) };
 }
 
-struct Tally(usize);
+pub struct Tally(pub usize);
 
 impl Tally {
-    fn note(&mut self, what: &str, done: Res<&str>) {
+    pub fn note(&mut self, what: &str, done: Res<&str>) {
         match done {
             Ok(how) => println!("{how}: {what}"),
             Err(e) => {
@@ -182,7 +187,7 @@ impl Tally {
 fn set_folder(id: &GUID, icon: &str, home: &Path) -> Res<&'static str> {
     let file = folder(id)?.join("desktop.ini");
     let Ok(bytes) = std::fs::read(&file) else { return Ok("skipped, has no desktop.ini") };
-    let value = format!("{},0", home.join(format!("{icon}.ico")).display());
+    let value = format!("{},0", ico::path(home, icon).display());
     let (text, wide) = ini::decode(&bytes).ok_or("its desktop.ini could not be read")?;
     if text.to_lowercase().contains(&value.to_lowercase()) {
         return Ok("already");
@@ -226,8 +231,7 @@ pub fn apply() -> Res<usize> {
     std::fs::write(home.join("before.tsv"), old.iter().map(|(s, o)| s.line(o)).collect::<String>())?;
     let mut tally = Tally(0);
     for (spot, icon) in &spots {
-        let value = format!("{},0", home.join(format!("{icon}.ico")).display());
-        tally.note(&format!("{icon} ({})", if spot.machine { "all users" } else { "this user" }), spot.write(&Some((REG_SZ, value))).map(|()| "changed"));
+        tally.note(&format!("{icon} ({})", if spot.machine { "all users" } else { "this user" }), spot.write(&value(&home, icon)).map(|()| "changed"));
     }
     for (id, icon) in FOLDERS {
         tally.note(&format!("folder {icon}"), set_folder(id, icon, &home));
@@ -236,14 +240,14 @@ pub fn apply() -> Res<usize> {
     Ok(tally.0)
 }
 
-pub fn restore() -> Res<usize> {
-    let home = home()?;
+/// The values written down in `home` go back where they were.
+pub fn put_back(home: &Path) -> Res<Tally> {
     let mut tally = Tally(0);
     let mut left = String::new();
-    for (spot, old) in old_values(&home) {
+    for (spot, old) in old_values(home) {
         let done = (|| {
             // an icon chosen by the user since then stays
-            if !spot.read()?.is_some_and(|(_, v)| mine(&v, &home)) {
+            if !spot.read()?.is_some_and(|(_, v)| mine(&v, home)) {
                 return Ok("skipped");
             }
             spot.write(&old).map(|()| "restored")
@@ -258,6 +262,12 @@ pub fn restore() -> Res<usize> {
     } else {
         std::fs::write(home.join("before.tsv"), left)?;
     }
+    Ok(tally)
+}
+
+pub fn restore() -> Res<usize> {
+    let home = home()?;
+    let mut tally = put_back(&home)?;
     for (id, icon) in FOLDERS {
         tally.note(&format!("folder {icon}"), restore_folder(id, icon, &home));
     }

@@ -6,7 +6,36 @@ A near-black background, grey panels and a terracotta accent. The colours come f
 
 ![Theme colours](palette.svg)
 
-## Install
+## Installer
+
+**[Download WinRust-Clay-Setup.exe](https://github.com/AgressiveRuiner/winrust-clay/releases/latest)** for Windows 11 and WinRust 0.9.0.
+
+<img src="loader/docs/en.png" width="480" alt="The installer window: parts with ticks and the buttons Undo and Install">
+
+Run the file, keep the ticks you want and press "Install". It downloads the rest from the release and checks the hashes. If WinRust is not installed yet, it downloads version 0.9.0 from its authors' page and opens their installer.
+
+| Part | What changes |
+|---|---|
+| Improved programs | A full-width bar under a maximized window, the clipboard and [PS5 Upload](https://github.com/phantomptr/ps5upload) in the dynamic island, a smooth volume slider, Device Manager with a search, new search fields |
+| Clay look for the bar | Floating dock, icon tiles, dynamic island |
+| All folders in WinRust's explorer | Folders open there even when a program calls Windows Explorer. The desktop stays Windows' own |
+| Windows | Colours, folder and drive icons, desktop shortcuts, wallpaper, Terminal, Git Bash and mpv |
+| Programs | [ClipCopilot](https://github.com/AgressiveRuiner/clipcopilot), [TextCopilot](https://github.com/AgressiveRuiner/textcopilot), [ClayPanel](https://github.com/AgressiveRuiner/clay-panel), [Leveler](https://github.com/AgressiveRuiner/leveler), [SharkPult](https://github.com/AgressiveRuiner/sharkpult) |
+
+**Going back.** Tick the parts and press "Undo". The old files and settings are saved before the first change. Whatever you or a WinRust update changed later is left alone.
+
+**Good to know**
+
+- The files are not signed, so SmartScreen will warn: "More info", then "Run anyway".
+- WinRust's programs and the system icons need administrator rights. Windows asks once.
+- The changes fit WinRust 0.9.0 only; on another version the installer refuses to put them in. Afterwards WinRust asks before it updates: a new version replaces the improved programs with its own.
+- Undo everything before you remove WinRust.
+
+The installer's code is in [loader](loader), the improved programs' code is in the [plus-v090 branch](https://github.com/AgressiveRuiner/WinRust/tree/plus-v090). GitHub builds the release and, before publishing, installs everything on a clean Windows with the real WinRust 0.9.0 and takes it back.
+
+The rest of this page tells how to install each part of the theme by hand.
+
+## The theme alone
 
 1. Copy the whole code:
 

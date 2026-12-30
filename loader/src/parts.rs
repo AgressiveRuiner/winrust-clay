@@ -325,6 +325,9 @@ impl Part {
 
     /// Ставит часть. `dir`: папка со скачанными файлами. Отдаёт замечание для человека, если оно есть.
     pub fn install(self, dir: &Path) -> Res<Option<Text>> {
+        if let State::No(why) = self.state() {
+            return Err(why);
+        }
         match self {
             Programs => return programs_install(dir),
             Look => look_install()?,

@@ -6,7 +6,36 @@ Fundal aproape negru, panouri gri și accent teracotă. Culorile sunt luate din 
 
 ![Culorile temei](palette.svg)
 
-## Instalare
+## Program de instalare
+
+**[Descărcați WinRust-Clay-Setup.exe](https://github.com/AgressiveRuiner/winrust-clay/releases/latest)** pentru Windows 11 și WinRust 0.9.0.
+
+<img src="loader/docs/ro.png" width="480" alt="Fereastra programului: părți cu bife și butoanele Anulează și Instalează">
+
+Porniți fișierul, lăsați bifele dorite și apăsați „Instalează”. Programul descarcă restul din aceeași versiune și verifică sumele de control. Dacă WinRust nu este instalat, descarcă versiunea 0.9.0 de pe pagina autorilor și deschide programul lor de instalare.
+
+| Parte | Ce se schimbă |
+|---|---|
+| Programe îmbunătățite | Bară pe toată lățimea sub o fereastră maximizată, clipboard și [PS5 Upload](https://github.com/phantomptr/ps5upload) în insula dinamică, reglaj de volum fluid, Manager dispozitive cu căutare, câmpuri de căutare noi |
+| Tema „Argilă” pentru bară | Dock flotant, plăci pentru pictograme, insulă dinamică |
+| Toate dosarele în exploratorul WinRust | Dosarele se deschid acolo chiar dacă un program apelează Windows Explorer. Desktopul rămâne al Windows |
+| Windows | Culori, pictograme pentru dosare și discuri, scurtături de pe desktop, fundal, Terminal, Git Bash și mpv |
+| Programe | [ClipCopilot](https://github.com/AgressiveRuiner/clipcopilot), [TextCopilot](https://github.com/AgressiveRuiner/textcopilot), [ClayPanel](https://github.com/AgressiveRuiner/clay-panel), [Leveler](https://github.com/AgressiveRuiner/leveler), [SharkPult](https://github.com/AgressiveRuiner/sharkpult) |
+
+**Revenirea.** Bifați părțile și apăsați „Anulează”. Fișierele și setările vechi se salvează înainte de prima schimbare. Ce ați schimbat mai târziu dumneavoastră sau o actualizare WinRust rămâne neatins.
+
+**Bine de știut**
+
+- Fișierele nu sunt semnate, deci SmartScreen va avertiza: „More info”, apoi „Run anyway”.
+- Programele WinRust și pictogramele de sistem cer drepturi de administrator. Windows întreabă o singură dată.
+- Modificările se potrivesc doar cu WinRust 0.9.0; pe altă versiune programul refuză să le instaleze. După instalare, WinRust întreabă înainte de actualizare: o versiune nouă înlocuiește programele îmbunătățite cu ale sale.
+- Anulați totul înainte de a elimina WinRust.
+
+Codul programului este în dosarul [loader](loader), codul programelor îmbunătățite în [ramura plus-v090](https://github.com/AgressiveRuiner/WinRust/tree/plus-v090). GitHub construiește versiunea și, înainte de publicare, instalează totul pe un Windows curat cu WinRust 0.9.0 real și revine la starea inițială.
+
+Mai jos este descrisă instalarea manuală a fiecărei părți.
+
+## Doar tema
 
 WinRust nu are interfață în română, așa că numele butoanelor sunt date în engleză.
 

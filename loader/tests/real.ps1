@@ -10,6 +10,10 @@ $pf = $env:ProgramFiles
 $sums = @{}
 foreach ($l in Get-Content (Join-Path $Files 'SHA256SUMS.txt')) { $sums[$l.Substring(66)] = $l.Substring(0, 64) }
 
+$bad = [System.Collections.Generic.List[string]]::new()
+# Несовпадения копятся: один запуск показывает все сразу
+function Bad([string]$what) { $bad.Add($what); Write-Host "!!! $what" }
+
 function Setup([string]$verb, [string]$parts, [int]$want = 0) {
     $log = Join-Path $env:RUNNER_TEMP 'log.txt'
     Remove-Item $log -ErrorAction SilentlyContinue
@@ -19,7 +23,7 @@ function Setup([string]$verb, [string]$parts, [int]$want = 0) {
     Write-Host "== $verb $parts -> $($p.ExitCode)"
     $text = @(Get-Content $log -Encoding utf8)
     $text | ForEach-Object { Write-Host "   $_" }
-    if ($p.ExitCode -ne $want) { throw "код $($p.ExitCode), а нужен $want" }
+    if ($p.ExitCode -ne $want) { Bad "$verb ${parts}: код $($p.ExitCode), а нужен $want" }
     $text
 }
 
@@ -56,7 +60,7 @@ function Snapshot {
     foreach ($f in @(Get-ChildItem "$env:ProgramData\WinRust\*.txt") + @(Get-ChildItem "$env:APPDATA\topbar-*.txt", "$env:APPDATA\WinRust\settings-*.txt" -ErrorAction SilentlyContinue)) {
         $s[$f.FullName] = Get-Content $f -Raw
     }
-    $s['ярлык'] = (Get-FileHash "$desk\Блокнот.lnk").Hash
+    $s['ярлык'] = (Get-FileHash "$desk\Notepad.lnk").Hash
     foreach ($n in 'ClipCopilot', 'TextCopilot', 'ClayPanel', 'Leveler', 'SharkPult') {
         $s[$n] = "$(Test-Path "$env:LOCALAPPDATA\Programs\$n\*.exe") $(Test-Path "$([Environment]::GetFolderPath('Programs'))\$n.lnk")"
     }
@@ -87,7 +91,7 @@ if ($missing) { throw "WinRust не поставил: $missing" }
 
 # --- Чужие значения, которые обязаны вернуться
 $shell = New-Object -ComObject WScript.Shell
-$s = $shell.CreateShortcut("$desk\Блокнот.lnk"); $s.TargetPath = "$env:windir\notepad.exe"; $s.Save()
+$s = $shell.CreateShortcut("$desk\Notepad.lnk"); $s.TargetPath = "$env:windir\notepad.exe"; $s.Save()
 $layers = 'HKCU:\Software\Microsoft\Windows NT\CurrentVersion\AppCompatFlags\Layers'
 New-Item $layers -Force | Out-Null
 New-ItemProperty $layers -Name "$pf\rust-explorer\rs-shell.exe" -Value '~ RUNASADMIN' -Force | Out-Null
@@ -102,24 +106,24 @@ $before = Snapshot
 # --- Всё сразу
 Setup --install all | Out-Null
 $after = Snapshot
-foreach ($t in $targets.Keys) { if ($after[$t] -ne $sums[$targets[$t]]) { throw "$t не тот файл" } }
+foreach ($t in $targets.Keys) { if ($after[$t] -ne $sums[$targets[$t]]) { Bad "$t не тот файл" } }
 $looks = Get-Content "$env:ProgramData\WinRust\themes.txt"
-if ($looks.Count -ne 4 -or $looks[0] -notlike 'Моя*') { throw "themes.txt: $looks" }
-if ((Get-Content "$env:ProgramData\WinRust\style.txt") -ne 'dock') { throw 'вид не включился' }
+if ($looks.Count -ne 4 -or $looks[0] -notlike 'Моя*') { Bad "themes.txt: $looks" }
+if ((Get-Content "$env:ProgramData\WinRust\style.txt") -ne 'dock') { Bad 'вид не включился' }
 $same = @('HKCU:\Software\rs-shell\NativeDesktop', 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\WinRust\AutoUpdateNotifyOnly',
     'HKCU:\Control Panel\Desktop\Wallpaper', 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Explorer\Shell Icons\29', 'ярлык', 'ClipCopilot') |
     Where-Object { "$($before[$_])" -eq "$($after[$_])" }
-if ($same) { throw "не поменялось: $same" }
-if ("$($after["HKCU:\Software\Microsoft\Windows NT\CurrentVersion\AppCompatFlags\Layers\$pf\rust-explorer\rs-shell.exe"])" -ne '') { throw 'флаг администратора остался' }
+if ($same) { Bad "не поменялось: $same" }
+if ("$($after["HKCU:\Software\Microsoft\Windows NT\CurrentVersion\AppCompatFlags\Layers\$pf\rust-explorer\rs-shell.exe"])" -ne '') { Bad 'флаг администратора остался' }
 Start-Sleep 12
 $bar = Get-Process topbar -ErrorAction SilentlyContinue
 Get-Process topbar, reshell, rs-shell, rust-explorer, explorer -ErrorAction SilentlyContinue | Format-Table Name, Id, StartTime, Path -AutoSize | Out-String -Width 160
-if (-not $bar) { throw 'панель не работает' }
-if ($bar[0].StartTime -lt (Get-Item "$pf\topbar\topbar.exe").LastWriteTime) { throw 'работает прежняя панель' }
+if (-not $bar) { Bad 'панель не работает' }
+if ($bar -and $bar[0].StartTime -lt (Get-Item "$pf\topbar\topbar.exe").LastWriteTime) { Bad 'работает прежняя панель' }
 Shot 'after'
 $p = Start-Process $setup -ArgumentList '--status', "$env:RUNNER_TEMP\status.txt" -Wait -PassThru
 Get-Content "$env:RUNNER_TEMP\status.txt"
-if (@(Get-Content "$env:RUNNER_TEMP\status.txt" | Where-Object { $_ -notlike '* On' }) -notmatch '^terminal') { throw 'не всё отмечено как установленное' }
+if (@(Get-Content "$env:RUNNER_TEMP\status.txt" | Where-Object { $_ -notlike '* On' }) -notmatch '^terminal') { Bad 'не всё отмечено как установленное' }
 
 # --- Повторная установка не должна затереть прежнее
 Setup --install all | Out-Null
@@ -127,10 +131,10 @@ Setup --install all | Out-Null
 # --- Назад
 Setup --restore all | Out-Null
 $diff = @(Compare-All $before (Snapshot))
-if ($diff) { $diff; throw 'вернулось не всё' }
-'Всё вернулось как было.'
+if ($diff) { $diff; Bad 'вернулось не всё' }
+else { 'Всё вернулось как было.' }
 Start-Sleep 12
-if (-not (Get-Process topbar -ErrorAction SilentlyContinue)) { throw 'после возврата нет панели' }
+if (-not (Get-Process topbar -ErrorAction SilentlyContinue)) { Bad 'после возврата нет панели' }
 Shot 'restored'
 
 # --- WinRust обновился: новое не трогаем
@@ -141,6 +145,7 @@ Copy-Item "$env:RUNNER_TEMP\new.exe" "$pf\wintools\wintools.exe"
 Set-Content "$pf\WinRust\version.txt" 'v0.9.1' -NoNewline
 Setup --install programs 1 | Out-Null
 Setup --restore programs | Out-Null
-if ((Get-FileHash "$pf\wintools\wintools.exe").Hash -ne (Get-FileHash "$env:RUNNER_TEMP\new.exe").Hash) { throw 'обновлённая программа заменена старой' }
-if ((Get-FileHash "$pf\topbar\topbar.exe").Hash -ne $before['topbar\topbar.exe']) { throw 'панель не вернулась' }
+if ((Get-FileHash "$pf\wintools\wintools.exe").Hash -ne (Get-FileHash "$env:RUNNER_TEMP\new.exe").Hash) { Bad 'обновлённая программа заменена старой' }
+if ((Get-FileHash "$pf\topbar\topbar.exe").Hash -ne $before['topbar\topbar.exe']) { Bad 'панель не вернулась' }
+if ($bad) { throw "Не сошлось: $($bad.Count)" }
 'Готово.'

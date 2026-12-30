@@ -106,7 +106,14 @@ jobs:
     steps:
       - name: Получить код
         uses: actions/checkout@v7
+      - name: Взять готовый выпуск
+        id: done
+        uses: actions/cache@v6
+        with:
+          path: files
+          key: release-${{ env.WINRUST }}-${{ hashFiles('.github/workflows/loader.yml', 'loader/src/**', 'loader/assets/**', 'loader/build.rs', 'loader/Cargo.*', 'icons/src/**', 'icons/Cargo.*', 'windows.ps1', 'apps/**', 'clay.txt', 'wallpaper/plasty-4k.png') }}
       - name: Взять прошлую сборку
+        if: steps.done.outputs.cache-hit != 'true'
         uses: actions/cache@v6
         with:
           path: |
@@ -115,9 +122,11 @@ jobs:
             icons/target
           key: loader-${{ hashFiles('loader/Cargo.lock', 'icons/Cargo.lock') }}
       - name: Взять готовые программы
+        if: steps.done.outputs.cache-hit != 'true'
         uses: actions/download-artifact@v8
         with: { pattern: 'part-*', path: files, merge-multiple: true }
       - name: Собрать значки и список файлов
+        if: steps.done.outputs.cache-hit != 'true'
         shell: pwsh
         run: |
           rustup toolchain install stable --profile minimal --component rustfmt,clippy
@@ -133,6 +142,7 @@ jobs:
           $lines
           "CLAY_FILES=$PWD\files.txt" >> $env:GITHUB_ENV
       - name: Проверить код
+        if: steps.done.outputs.cache-hit != 'true'
         working-directory: loader
         run: |
           cargo fmt --check
@@ -141,9 +151,11 @@ jobs:
           if ($LASTEXITCODE) { throw 'clippy' }
           cargo test --locked
       - name: Собрать загрузчик
+        if: steps.done.outputs.cache-hit != 'true'
         working-directory: loader
         run: cargo build --release --locked
       - name: Собрать выпуск
+        if: steps.done.outputs.cache-hit != 'true'
         shell: pwsh
         run: |
           Copy-Item loader/target/release/WinRust-Clay-Setup.exe files
@@ -154,6 +166,8 @@ jobs:
 
   real:
     name: Поставить и вернуть на настоящей Windows
+    permissions:
+      contents: write
     needs: loader
     runs-on: windows-latest
     timeout-minutes: 30
@@ -167,6 +181,16 @@ jobs:
       - uses: actions/upload-artifact@v7
         if: always()
         with: { name: shots, path: shots, if-no-files-found: ignore }
+      - name: Снимки в ветку loader-shots
+        if: always() && github.ref == 'refs/heads/loader'
+        shell: pwsh
+        run: |
+          if (-not (Test-Path shots\*.png)) { exit 0 }
+          git checkout -q --orphan loader-shots
+          git rm -rqf --cached .
+          git add -f shots
+          git -c user.name=ci -c user.email=ci@users.noreply.github.com commit -qm shots
+          git push -qf origin loader-shots
       - name: Журнал WinRust
         if: always()
         shell: pwsh

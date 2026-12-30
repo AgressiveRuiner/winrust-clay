@@ -1,5 +1,10 @@
 //! The .ico file format: 32-bit pictures of several sizes.
 
+/// Where the icon `name` is kept. Explorer remembers a picture by the path of its file, so a new look needs new names.
+pub fn path(home: &std::path::Path, name: &str) -> std::path::PathBuf {
+    home.join(format!("{name}.v2.ico"))
+}
+
 /// An .ico of `images` (width, premultiplied ARGB rows from the top).
 pub fn encode(images: &[(usize, Vec<u32>)]) -> Vec<u8> {
     let mut head = vec![0, 0, 1, 0];

@@ -16,7 +16,7 @@ use windows::core::{GUID, HSTRING, Interface, w};
 
 pub type Res<T> = Result<T, Box<dyn std::error::Error>>;
 
-pub const LOOK: tile::Look = tile::Look { tile: 0x2E2E2E, edge: 0x484848, light: 0xEFEFEF, accent: 0xD97757, square: false };
+pub const LOOK: tile::Look = tile::Look { tile: 0x2D2D2C, edge: 0x5A5A56, light: 0xF4F3EF, accent: tile::CLAY, square: false };
 const SOURCE: usize = 256;
 const SMALL: usize = 48;
 pub const SIZES: [usize; 7] = [16, 24, 32, 48, 64, 96, 256];
@@ -104,24 +104,29 @@ pub fn changed(path: &Path) {
 /// The new icon file of `path`.
 fn new_icon(path: &Path) -> Res<Vec<u8>> {
     let (px, from) = picture(path)?;
-    let images = SIZES.iter().map(|&n| Some((n, tile::tile(&px, from, n, LOOK)?))).collect::<Option<Vec<_>>>().ok_or("the icon is empty")?;
+    let look = LOOK.with(tile::hue(&px));
+    let images = SIZES.iter().map(|&n| Some((n, tile::tile(&px, from, n, look)?))).collect::<Option<Vec<_>>>().ok_or("the icon is empty")?;
     Ok(ico::encode(&images))
 }
 
-fn paint(path: &Path, home: &Path) -> Res<()> {
+/// Makes `path` show a new icon. `from`: the shortcut its picture is taken from, the same one or its old copy.
+fn paint(path: &Path, from: &Path, home: &Path) -> Res<()> {
     let name = path.file_name().ok_or("no name")?.to_string_lossy().into_owned();
-    let new = new_icon(path)?;
+    let new = new_icon(from)?;
     // the copy first: a shortcut that is not kept is not touched
     let kept = home.join("before");
     std::fs::create_dir_all(&kept)?;
-    std::fs::copy(path, kept.join(&name))?;
-    let icon = home.join(format!("{name}.ico"));
-    std::fs::write(&icon, new)?;
+    if from == path {
+        std::fs::copy(path, kept.join(&name))?;
+    }
+    let icon = ico::path(home, &name);
     if is(path, "url") {
         let text = String::from_utf8(std::fs::read(path)?).map_err(|_| "not a UTF-8 file, left as it was")?;
-        let icon = icon.to_str().filter(|s| s.is_ascii()).ok_or("its name has letters .url files cannot hold, left as it was")?;
-        std::fs::write(path, url::with_icon(&text, icon))?;
+        let to = icon.to_str().filter(|s| s.is_ascii()).ok_or("its name has letters .url files cannot hold, left as it was")?;
+        std::fs::write(&icon, new)?;
+        std::fs::write(path, url::with_icon(&text, to))?;
     } else {
+        std::fs::write(&icon, new)?;
         link_icon(path, Some(&icon))?;
     }
     changed(path);
@@ -152,20 +157,27 @@ pub fn apply(public: bool, keep: &[String]) -> Res<usize> {
         if keep.iter().any(|k| k.to_lowercase() == name) {
             return Ok("kept");
         }
-        if ours(p, &home) {
-            return Ok("already");
+        if !ours(p, &home) {
+            return paint(p, p, &home).map(|()| "changed");
         }
-        paint(p, &home).map(|()| "changed")
+        // one of ours is drawn again from the icon it had before
+        let old = home.join("before").join(p.file_name().ok_or("no name")?);
+        if !old.is_file() {
+            return Ok("already, its old icon is not kept");
+        }
+        paint(p, &old, &home).map(|()| "drawn again")
     }))
 }
 
 /// The new icons into the folder `to`; no shortcut is touched.
 pub fn preview(public: bool, to: &Path) -> Res<usize> {
-    let (desk, _) = places(public)?;
+    let (desk, home) = places(public)?;
     std::fs::create_dir_all(to)?;
     Ok(each(shortcuts(&desk)?, |p| {
         let name = p.file_name().ok_or("no name")?.to_string_lossy().into_owned();
-        std::fs::write(to.join(format!("{name}.ico")), new_icon(p)?)?;
+        let old = home.join("before").join(&name);
+        let from = if ours(p, &home) && old.is_file() { &old } else { p };
+        std::fs::write(to.join(format!("{name}.ico")), new_icon(from)?)?;
         Ok("drawn")
     }))
 }

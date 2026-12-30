@@ -6,6 +6,7 @@ use crate::tile::Look;
 enum Ink {
     Light,
     Accent,
+    Dark, // a sign on the accent colour
     Cut, // a hole: what is under the glyph shows
 }
 use Ink::*;
@@ -84,14 +85,52 @@ pub const SYSTEM_DRIVE: Glyph = Glyph(&[
 pub const REMOVABLE: Glyph = Glyph(&[(Box(32.0, 4.0, 68.0, 34.0, 3.0), Accent), (Box(41.0, 13.0, 47.0, 22.0, 0.0), Cut), (Box(53.0, 13.0, 59.0, 22.0, 0.0), Cut), (Box(24.0, 32.0, 76.0, 96.0, 10.0), Light)]);
 pub const DISC: Glyph = Glyph(&[(Dot(50.0, 50.0, 46.0), Light), (Dot(50.0, 50.0, 18.0), Accent), (Dot(50.0, 50.0, 7.0), Cut)]);
 
+const PAGE: (Shape, Ink) = (Poly(&[(16.0, 2.0), (62.0, 2.0), (84.0, 24.0), (84.0, 98.0), (16.0, 98.0)]), Light);
+const FOLD: (Shape, Ink) = (Poly(&[(60.0, 2.0), (84.0, 26.0), (60.0, 26.0)]), Accent);
+
+pub const FILE: Glyph = Glyph(&[PAGE, FOLD]);
+pub const TEXT: Glyph = Glyph(&[PAGE, FOLD, (Line(31.0, 44.0, 69.0, 44.0, 4.0), Accent), (Line(31.0, 61.0, 69.0, 61.0, 4.0), Accent), (Line(31.0, 78.0, 55.0, 78.0, 4.0), Accent)]);
+pub const PDF: Glyph = Glyph(&[
+    PAGE, FOLD, (Box(2.0, 44.0, 98.0, 84.0, 7.0), Accent),
+    (Line(17.0, 53.0, 17.0, 75.0, 3.4), Dark), (Line(17.0, 53.0, 28.0, 53.0, 3.4), Dark), (Line(28.0, 53.0, 28.0, 64.0, 3.4), Dark), (Line(17.0, 64.0, 28.0, 64.0, 3.4), Dark),
+    (Line(43.0, 53.0, 43.0, 75.0, 3.4), Dark), (Line(43.0, 53.0, 51.0, 53.0, 3.4), Dark), (Line(43.0, 75.0, 51.0, 75.0, 3.4), Dark), (Line(51.0, 53.0, 57.0, 59.0, 3.4), Dark),
+    (Line(57.0, 59.0, 57.0, 69.0, 3.4), Dark), (Line(57.0, 69.0, 51.0, 75.0, 3.4), Dark),
+    (Line(73.0, 53.0, 73.0, 75.0, 3.4), Dark), (Line(73.0, 53.0, 84.0, 53.0, 3.4), Dark), (Line(73.0, 64.0, 82.0, 64.0, 3.4), Dark),
+]);
+pub const WEB: Glyph = Glyph(&[
+    PAGE, FOLD, (Dot(50.0, 62.0, 25.0), Accent), (Line(27.0, 62.0, 73.0, 62.0, 2.6), Light), (Line(50.0, 39.0, 50.0, 85.0, 2.6), Light),
+    (Line(50.0, 38.0, 38.0, 62.0, 2.2), Light), (Line(38.0, 62.0, 50.0, 86.0, 2.2), Light), (Line(50.0, 38.0, 62.0, 62.0, 2.2), Light), (Line(62.0, 62.0, 50.0, 86.0, 2.2), Light),
+]);
+pub const CODE: Glyph = Glyph(&[PAGE, FOLD, (Line(42.0, 46.0, 28.0, 62.0, 4.4), Accent), (Line(28.0, 62.0, 42.0, 78.0, 4.4), Accent), (Line(58.0, 46.0, 72.0, 62.0, 4.4), Accent), (Line(72.0, 62.0, 58.0, 78.0, 4.4), Accent)]);
+pub const ARCHIVE: Glyph = Glyph(&[
+    (Box(8.0, 6.0, 92.0, 30.0, 6.0), Accent), (Box(14.0, 30.0, 86.0, 94.0, 7.0), Light), (Line(38.0, 50.0, 62.0, 50.0, 5.5), Accent),
+]);
+pub const IMAGE: Glyph = Glyph(&[(Box(4.0, 12.0, 96.0, 88.0, 9.0), Light), (Poly(&[(14.0, 78.0), (40.0, 40.0), (57.0, 62.0), (67.0, 50.0), (86.0, 78.0)]), Accent), (Dot(72.0, 32.0, 8.0), Accent)]);
+pub const SOUND: Glyph = Glyph(&[(Dot(28.0, 78.0, 16.0), Light), (Dot(74.0, 70.0, 16.0), Light), (Line(39.5, 76.0, 39.5, 20.0, 4.5), Light), (Line(85.5, 68.0, 85.5, 12.0, 4.5), Light), (Poly(&[(35.0, 14.0), (90.0, 4.0), (90.0, 26.0), (35.0, 36.0)]), Accent)]);
+pub const VIDEO: Glyph = Glyph(&[(Box(4.0, 14.0, 96.0, 86.0, 10.0), Light), (Poly(&[(38.0, 30.0), (72.0, 50.0), (38.0, 70.0)]), Accent)]);
+pub const TABLE: Glyph = Glyph(&[PAGE, FOLD, (Box(28.0, 40.0, 72.0, 84.0, 3.0), Accent), (Line(28.0, 55.0, 72.0, 55.0, 2.4), Light), (Line(28.0, 69.5, 72.0, 69.5, 2.4), Light), (Line(45.0, 40.0, 45.0, 84.0, 2.4), Light)]);
+/// Windows lays it over programs that ask for administrator rights.
+pub const SHIELD: Glyph = Glyph(&[
+    (Poly(&[(50.0, 2.0), (92.0, 16.0), (90.0, 54.0), (76.0, 80.0), (50.0, 98.0), (24.0, 80.0), (10.0, 54.0), (8.0, 16.0)]), Accent),
+    (Line(32.0, 50.0, 45.0, 63.0, 6.0), Dark), (Line(45.0, 63.0, 69.0, 35.0, 6.0), Dark),
+]);
+
 fn mix(at: [f32; 3], c: u32) -> [f32; 3] {
     [16, 8, 0].map(|s| ((c >> s) & 255) as f32).iter().zip(at).map(|(a, b)| a + b).collect::<Vec<_>>().try_into().unwrap_or(at)
 }
 
 /// The icon `n` px wide, premultiplied ARGB: the glyph on a tile, or in the small sizes of lists the glyph alone, larger.
 pub fn draw(g: &Glyph, n: usize, look: Look) -> Vec<u32> {
+    render(g, n, look, n > 24)
+}
+
+/// The glyph alone in every size, for what Windows lays over other icons.
+pub fn bare(g: &Glyph, n: usize, look: Look) -> Vec<u32> {
+    render(g, n, look, false)
+}
+
+fn render(g: &Glyph, n: usize, look: Look, plate: bool) -> Vec<u32> {
     const S: usize = 8;
-    let plate = n > 24;
     let part = if plate { 0.62 } else { 0.96 };
     let s = n as f32;
     let (r, line) = (s * 0.24, (s / 28.0).max(1.0));
@@ -107,6 +146,7 @@ pub fn draw(g: &Glyph, n: usize, look: Look) -> Vec<u32> {
             let c = match ink {
                 _ if plate && !inside(x, y, 0.0, r) => continue,
                 Some(Accent) => look.accent,
+                Some(Dark) => 0x1F1E1D,
                 Some(_) => look.light,
                 None if !plate => continue,
                 None if inside(x, y, line, (r - line).max(0.0)) => look.tile,

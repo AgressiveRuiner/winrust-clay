@@ -97,3 +97,112 @@ jobs:
           Copy-Item "src\target\release\${{ matrix.exe }}.exe" out
       - uses: actions/upload-artifact@v7
         with: { name: 'part-${{ matrix.repo }}', path: out, if-no-files-found: error }
+
+  loader:
+    name: Загрузчик
+    needs: [winrust, program]
+    runs-on: windows-latest
+    timeout-minutes: 30
+    steps:
+      - name: Получить код
+        uses: actions/checkout@v7
+      - name: Взять прошлую сборку
+        uses: actions/cache@v6
+        with:
+          path: |
+            ~/.cargo/registry
+            loader/target
+            icons/target
+          key: loader-${{ hashFiles('loader/Cargo.lock', 'icons/Cargo.lock') }}
+      - name: Взять готовые программы
+        uses: actions/download-artifact@v8
+        with: { pattern: 'part-*', path: files, merge-multiple: true }
+      - name: Собрать значки и список файлов
+        shell: pwsh
+        run: |
+          rustup toolchain install stable --profile minimal --component rustfmt,clippy
+          rustup default stable
+          cargo build --release --locked --manifest-path icons/Cargo.toml
+          if ($LASTEXITCODE) { throw 'clay-icons не собрался' }
+          Copy-Item icons/target/release/clay-icons.exe, wallpaper/plasty-4k.png files
+          $lines = Get-ChildItem files -File | Where-Object Extension -in '.exe', '.png' | ForEach-Object {
+            "$((Get-FileHash $_).Hash.ToLower()) $($_.Length) $($_.Name)"
+          }
+          if ($lines.Count -ne 13) { throw "файлов $($lines.Count), а нужно 13" }
+          [IO.File]::WriteAllLines("$PWD/files.txt", $lines)
+          $lines
+          "CLAY_FILES=$PWD\files.txt" >> $env:GITHUB_ENV
+      - name: Проверить код
+        working-directory: loader
+        run: |
+          cargo fmt --check
+          if ($LASTEXITCODE) { throw 'cargo fmt' }
+          cargo clippy --locked --all-targets -- -D warnings
+          if ($LASTEXITCODE) { throw 'clippy' }
+          cargo test --locked
+      - name: Собрать загрузчик
+        working-directory: loader
+        run: cargo build --release --locked
+      - name: Собрать выпуск
+        shell: pwsh
+        run: |
+          Copy-Item loader/target/release/WinRust-Clay-Setup.exe files
+          Get-ChildItem files | ForEach-Object { "$((Get-FileHash $_).Hash.ToLower())  $($_.Name)" } | Set-Content SHA256SUMS.txt
+          Move-Item SHA256SUMS.txt files
+      - uses: actions/upload-artifact@v7
+        with: { name: release, path: files, if-no-files-found: error }
+
+  real:
+    name: Поставить и вернуть на настоящей Windows
+    needs: loader
+    runs-on: windows-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with: { name: release, path: files }
+      - name: Проверка целиком
+        shell: pwsh
+        run: ./loader/tests/real.ps1 -Files files -Shots shots
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with: { name: shots, path: shots, if-no-files-found: ignore }
+      - name: Журнал WinRust
+        if: always()
+        shell: pwsh
+        run: |
+          Get-Content "$env:ProgramData\plugin-launcher\install.log" -Encoding utf8 -ErrorAction SilentlyContinue | Select-Object -Last 40
+          Get-ChildItem "$env:ProgramFiles\WinRust Clay", "$env:LOCALAPPDATA\winrust-clay" -Recurse -ErrorAction SilentlyContinue | Select-Object FullName, Length | Format-Table -AutoSize | Out-String -Width 200
+
+  publish:
+    name: Выпуск
+    needs: real
+    if: github.ref == 'refs/heads/main'
+    runs-on: windows-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with: { name: release, path: files }
+      - name: Выложить
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $tag = 'v' + (Select-String -Path loader/Cargo.toml -Pattern '^version = "(.+)"').Matches[0].Groups[1].Value
+          $have = gh api "repos/$env:GITHUB_REPOSITORY/releases?per_page=100" --jq '.[].tag_name'
+          if ($LASTEXITCODE) { throw 'не удалось прочитать список выпусков' }
+          if ($have -contains $tag) { "$tag уже выложен"; exit 0 }
+          gh release create $tag (Get-ChildItem files).FullName --target $env:GITHUB_SHA --title "Глина для WinRust 0.9.0, $tag" --notes-file loader/NOTES.md
+          if ($LASTEXITCODE) { throw 'выпуск не создан' }
+      - name: Скачать то, что выложено, и поставить
+        shell: pwsh
+        run: |
+          # Без --from: программа сама качает файлы из выпуска
+          $tag = 'v' + (Select-String -Path loader/Cargo.toml -Pattern '^version = "(.+)"').Matches[0].Groups[1].Value
+          Invoke-WebRequest "https://github.com/$env:GITHUB_REPOSITORY/releases/download/$tag/WinRust-Clay-Setup.exe" -OutFile setup.exe
+          $p = Start-Process ./setup.exe -ArgumentList '--install', 'clipcopilot,wallpaper,claypanel', '--log', 'log.txt' -PassThru -Wait
+          Get-Content log.txt
+          if ($p.ExitCode) { throw "код $($p.ExitCode)" }

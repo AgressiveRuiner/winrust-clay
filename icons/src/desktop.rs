@@ -1,6 +1,6 @@
 //! The desktop's shortcuts through the shell: read an icon, point the shortcut to the new one, and back.
 
-use crate::{arrow, ico, tile, url};
+use crate::{arrow, glyphs, ico, tile, url};
 use std::ffi::OsStr;
 use std::path::{Path, PathBuf};
 use windows::Win32::Foundation::SIZE;
@@ -103,6 +103,9 @@ pub fn changed(path: &Path) {
 
 /// The new icon file of `path`.
 fn new_icon(path: &Path) -> Res<Vec<u8>> {
+    if let Some((g, hue)) = glyphs::by_name(&path.file_name().unwrap_or_default().to_string_lossy()) {
+        return Ok(ico::encode(&SIZES.map(|n| (n, glyphs::draw(g, n, LOOK.with(hue))))));
+    }
     let (px, from) = picture(path)?;
     let look = LOOK.with(tile::hue(&px));
     let images = SIZES.iter().map(|&n| Some((n, tile::tile(&px, from, n, look)?))).collect::<Option<Vec<_>>>().ok_or("the icon is empty")?;

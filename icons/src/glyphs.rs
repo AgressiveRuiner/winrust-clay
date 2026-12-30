@@ -1,6 +1,6 @@
 //! Windows' own icons in the look of the tiles, drawn from a few simple shapes.
 
-use crate::tile::Look;
+use crate::tile::{self, Look};
 
 #[derive(Clone, Copy, PartialEq)]
 enum Ink {
@@ -109,6 +109,39 @@ pub const IMAGE: Glyph = Glyph(&[(Box(4.0, 12.0, 96.0, 88.0, 9.0), Light), (Poly
 pub const SOUND: Glyph = Glyph(&[(Dot(28.0, 78.0, 16.0), Light), (Dot(74.0, 70.0, 16.0), Light), (Line(39.5, 76.0, 39.5, 20.0, 4.5), Light), (Line(85.5, 68.0, 85.5, 12.0, 4.5), Light), (Poly(&[(35.0, 14.0), (90.0, 4.0), (90.0, 26.0), (35.0, 36.0)]), Accent)]);
 pub const VIDEO: Glyph = Glyph(&[(Box(4.0, 14.0, 96.0, 86.0, 10.0), Light), (Poly(&[(38.0, 30.0), (72.0, 50.0), (38.0, 70.0)]), Accent)]);
 pub const TABLE: Glyph = Glyph(&[PAGE, FOLD, (Box(28.0, 40.0, 72.0, 84.0, 3.0), Accent), (Line(28.0, 55.0, 72.0, 55.0, 2.4), Light), (Line(28.0, 69.5, 72.0, 69.5, 2.4), Light), (Line(45.0, 40.0, 45.0, 84.0, 2.4), Light)]);
+const M: [(Shape, Ink); 4] = [(Line(9.0, 48.0, 9.0, 12.0, 5.5), Light), (Line(9.0, 12.0, 25.0, 34.0, 5.5), Light), (Line(25.0, 34.0, 41.0, 12.0, 5.5), Light), (Line(41.0, 12.0, 41.0, 48.0, 5.5), Light)];
+const A: [(Shape, Ink); 3] = [(Line(57.0, 48.0, 74.0, 12.0, 5.5), Light), (Line(74.0, 12.0, 91.0, 48.0, 5.5), Light), (Line(64.0, 38.0, 84.0, 38.0, 4.5), Light)];
+/// A lighting desk: the letters over three faders.
+pub const DESK: Glyph = Glyph(&[
+    M[0], M[1], M[2], M[3], A[0], A[1], A[2], (Line(8.0, 66.0, 92.0, 66.0, 3.6), Accent), (Line(8.0, 86.0, 92.0, 86.0, 3.6), Accent), (Box(20.0, 58.0, 34.0, 74.0, 3.0), Accent), (Box(62.0, 78.0, 76.0, 94.0, 3.0), Accent),
+]);
+/// A memory stick with the plug up and an arrow onto it.
+pub const STICK: Glyph = Glyph(&[
+    (Box(32.0, 2.0, 68.0, 32.0, 3.0), Accent), (Box(41.0, 11.0, 47.0, 20.0, 0.0), Cut), (Box(53.0, 11.0, 59.0, 20.0, 0.0), Cut), (Box(22.0, 30.0, 78.0, 98.0, 10.0), Light),
+    (Line(50.0, 44.0, 50.0, 78.0, 5.0), Accent), (Line(36.0, 66.0, 50.0, 80.0, 5.0), Accent), (Line(64.0, 66.0, 50.0, 80.0, 5.0), Accent),
+]);
+pub const GRAVE: Glyph = Glyph(&[
+    (Dot(50.0, 36.0, 32.0), Light), (Box(18.0, 36.0, 82.0, 84.0, 0.0), Light), (Line(50.0, 26.0, 50.0, 68.0, 5.5), Accent), (Line(35.0, 40.0, 65.0, 40.0, 5.5), Accent), (Line(9.0, 90.0, 91.0, 90.0, 6.5), Accent),
+]);
+/// A screen made of lamps.
+pub const LAMPS: Glyph = Glyph(&[
+    (Box(2.0, 8.0, 98.0, 76.0, 9.0), Light), (Dot(23.0, 28.0, 8.0), Accent), (Dot(50.0, 28.0, 8.0), Accent), (Dot(77.0, 28.0, 8.0), Accent), (Dot(23.0, 55.0, 8.0), Accent),
+    (Dot(50.0, 55.0, 8.0), Accent), (Dot(77.0, 55.0, 8.0), Accent), (Box(43.0, 76.0, 57.0, 88.0, 0.0), Light), (Line(28.0, 91.0, 72.0, 91.0, 5.0), Light),
+]);
+pub const CHEVRONS: Glyph = Glyph(&[
+    (Line(14.0, 14.0, 50.0, 36.0, 8.0), Light), (Line(50.0, 36.0, 86.0, 14.0, 8.0), Light), (Line(14.0, 40.0, 50.0, 62.0, 8.0), Accent), (Line(50.0, 62.0, 86.0, 40.0, 8.0), Accent),
+    (Line(14.0, 66.0, 50.0, 88.0, 8.0), Light), (Line(50.0, 88.0, 86.0, 66.0, 8.0), Light),
+]);
+
+/// Programs whose own icon is too fine a picture for a small tile get a drawn one, by the start of the shortcut's name.
+pub fn by_name(name: &str) -> Option<(&'static Glyph, u32)> {
+    const DRAWN: [(&str, &Glyph, u32); 5] = [
+        ("grandma", &DESK, tile::SAND), ("stickmaker", &STICK, tile::SAND), ("graveyard keeper", &GRAVE, tile::SAGE), ("novalct", &LAMPS, tile::SKY), ("enthusiasm", &CHEVRONS, tile::CLAY),
+    ];
+    let name = name.to_lowercase();
+    DRAWN.iter().find(|(n, ..)| name.starts_with(n)).map(|&(_, g, hue)| (g, hue))
+}
+
 /// Windows lays it over programs that ask for administrator rights.
 pub const SHIELD: Glyph = Glyph(&[
     (Poly(&[(50.0, 2.0), (92.0, 16.0), (90.0, 54.0), (76.0, 80.0), (50.0, 98.0), (24.0, 80.0), (10.0, 54.0), (8.0, 16.0)]), Accent),
@@ -173,6 +206,12 @@ mod tests {
         let (big, small) = (draw(&FOLDER, 48, LOOK), draw(&FOLDER, 16, LOOK));
         assert_eq!(big[24 * 48 + 3], 0xFF2E_2E2E);
         assert_eq!((small[0], small[8 * 16 + 8]), (0, 0xFFEF_EFEF));
+    }
+
+    #[test]
+    fn a_fine_picture_is_replaced_by_the_name() {
+        assert_eq!(by_name("grandMA2 onPC 3.9.63.6.lnk").map(|g| g.1), Some(tile::SAND));
+        assert!(by_name("Steam.lnk").is_none());
     }
 
     #[test]

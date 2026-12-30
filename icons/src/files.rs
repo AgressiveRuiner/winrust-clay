@@ -1,5 +1,5 @@
 //! Icons of files by their type (.txt, .pdf and so on), for this user: every type names an icon in the registry, and
-//! only that name changes. Types that belong to a Store app cannot be given another icon and are left alone.
+//! only that name changes. An update of a Store app (Notepad, Photos) may put its own icon back: run it again then.
 
 use crate::desktop::{LOOK, Res, SIZES, folder};
 use crate::glyphs::{self, Glyph};
@@ -25,8 +25,8 @@ const TYPES: [(&str, &[&str]); 10] = [
     ("code", &["json", "xml", "css", "js", "ts", "py", "rs", "toml", "yml", "yaml", "ps1", "c", "cpp", "h", "cs", "bat", "cmd"]),
     ("archive", &["zip", "rar", "7z", "tar", "gz", "iso"]),
     ("image", &["png", "jpg", "jpeg", "gif", "bmp", "webp", "tif", "tiff", "heic"]),
-    ("sound", &["mp3", "wav", "flac", "ogg", "m4a", "aac"]),
     ("video", &["mp4", "mkv", "avi", "mov", "webm", "wmv"]),
+    ("sound", &["mp3", "wav", "flac", "ogg", "m4a", "aac"]),
     ("table", &["xls", "xlsx", "csv", "ods"]),
     ("letter", &["doc", "docx", "rtf", "odt"]),
 ];
@@ -64,7 +64,6 @@ pub fn apply() -> Res<usize> {
     for (icon, exts) in TYPES {
         for ext in exts {
             match type_of(ext) {
-                Some(t) if t.starts_with("AppX") => println!("skipped, a Store app's own: .{ext}"),
                 Some(t) if t.eq_ignore_ascii_case("Unknown") => {}
                 Some(t) if seen.insert(t.to_lowercase()) => spots.push((spot(&t), icon, format!(".{ext} ({t})"))),
                 _ => {}

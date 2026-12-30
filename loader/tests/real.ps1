@@ -76,7 +76,7 @@ $winrust = Join-Path $env:RUNNER_TEMP 'WinRust.exe'
 Invoke-WebRequest https://github.com/HuhDept/WinRust/releases/download/v0.9.0/WinRust.exe -OutFile $winrust
 if ((Get-FileHash $winrust).Hash -ne '4fe374a3b960cc1a7d1cdcf80cecb418960c457b2ee693be333e57c7cb8ec55d') { throw 'другой WinRust.exe' }
 foreach ($plugin in 'rust-search', 'topbar', 'rust-settings', 'wintools', 'rust-explorer') {
-    $p = Start-Process $winrust -ArgumentList 'install', $plugin -PassThru
+    $p = Start-Process $winrust -ArgumentList 'install', $plugin, '--yes' -PassThru
     $null = $p.Handle
     if (-not $p.WaitForExit(180000)) { throw "$plugin не поставился за 3 минуты" }
     "WinRust: $plugin -> $($p.ExitCode)"

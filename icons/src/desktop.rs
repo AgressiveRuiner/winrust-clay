@@ -5,7 +5,7 @@ use std::ffi::OsStr;
 use std::path::{Path, PathBuf};
 use windows::Win32::Foundation::SIZE;
 use windows::Win32::Graphics::Gdi::{BITMAPINFO, BITMAPINFOHEADER, DIB_RGB_COLORS, DeleteObject, GetDC, GetDIBits, ReleaseDC};
-use windows::Win32::System::Com::{CLSCTX_INPROC_SERVER, COINIT_APARTMENTTHREADED, CoCreateInstance, CoInitializeEx, CoTaskMemFree, IPersistFile, STGM_READWRITE};
+use windows::Win32::System::Com::{CLSCTX_INPROC_SERVER, COINIT_APARTMENTTHREADED, CoCreateInstance, CoInitializeEx, CoTaskMemFree, IPersistFile, STGM_READ, STGM_READWRITE};
 use windows::Win32::UI::Shell::{
     FOLDERID_Desktop, FOLDERID_LocalAppData, FOLDERID_ProgramData, FOLDERID_PublicDesktop, IShellItemImageFactory, IShellLinkW, KF_FLAG_DEFAULT,
     SHCNE_ASSOCCHANGED, SHCNE_UPDATEITEM, SHCNF_IDLIST, SHCNF_FLUSH, SHCNF_PATHW, SHChangeNotify, SHCreateItemFromParsingName, SHGetKnownFolderPath, SIIGBF_BIGGERSIZEOK, SIIGBF_ICONONLY, ShellLink,
@@ -76,7 +76,8 @@ fn link_icon(path: &Path, set: Option<&Path>) -> Res<String> {
     unsafe {
         let link: IShellLinkW = CoCreateInstance(&ShellLink, None, CLSCTX_INPROC_SERVER)?;
         let file: IPersistFile = link.cast()?;
-        file.Load(&HSTRING::from(path), STGM_READWRITE)?;
+        // only to look at it: the shared desktop cannot be opened for writing by everyone
+        file.Load(&HSTRING::from(path), if set.is_some() { STGM_READWRITE } else { STGM_READ })?;
         if let Some(icon) = set {
             link.SetIconLocation(&HSTRING::from(icon), 0)?;
             file.Save(&HSTRING::from(path), true)?;

@@ -17,12 +17,13 @@ const ICONS: [(&str, &Glyph, u32); 11] = [
     ("video", &glyphs::VIDEO, tile::PLUM), ("table", &glyphs::TABLE, tile::SAGE), ("letter", &glyphs::TEXT, tile::SAND),
 ];
 
-/// The first extension that knows a type decides its icon: some programs give one type to many extensions.
+/// The first extension that knows a type decides its icon: some programs give one type to many extensions. That is why
+/// .ts is missing: for players it is a video.
 const TYPES: [(&str, &[&str]); 10] = [
     ("text", &["txt", "log", "md", "ini", "cfg", "nfo"]),
     ("pdf", &["pdf"]),
     ("web", &["html", "htm", "xhtml", "svg"]),
-    ("code", &["json", "xml", "css", "js", "ts", "py", "rs", "toml", "yml", "yaml", "ps1", "c", "cpp", "h", "cs", "bat", "cmd"]),
+    ("code", &["json", "xml", "css", "js", "py", "rs", "toml", "yml", "yaml", "ps1", "c", "cpp", "h", "cs", "bat", "cmd"]),
     ("archive", &["zip", "rar", "7z", "tar", "gz", "iso"]),
     ("image", &["png", "jpg", "jpeg", "gif", "bmp", "webp", "tif", "tiff", "heic"]),
     ("video", &["mp4", "mkv", "avi", "mov", "webm", "wmv"]),

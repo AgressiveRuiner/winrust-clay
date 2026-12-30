@@ -95,6 +95,8 @@ $s = $shell.CreateShortcut("$desk\Notepad.lnk"); $s.TargetPath = "$env:windir\no
 $layers = 'HKCU:\Software\Microsoft\Windows NT\CurrentVersion\AppCompatFlags\Layers'
 New-Item $layers -Force | Out-Null
 New-ItemProperty $layers -Name "$pf\rust-explorer\rs-shell.exe" -Value '~ RUNASADMIN' -Force | Out-Null
+# У свежего WinRust этой папки ещё нет: он создаёт её при первой перемене вида
+New-Item "$env:ProgramData\WinRust" -ItemType Directory -Force | Out-Null
 [IO.File]::WriteAllText("$env:ProgramData\WinRust\themes.txt", "Моя`tflat`t85`tbg=101010;`n")
 [IO.File]::WriteAllText("$env:APPDATA\topbar-island-quiet.txt", '1')
 Start-Process schtasks -ArgumentList '/run', '/tn', 'rs-overlay' -Wait -NoNewWindow

@@ -65,11 +65,11 @@ jobs:
     strategy:
       matrix:
         include:
-          - { repo: clipcopilot, exe: clipcopilot, ref: ccb730a1aa5a105abf7643ce9f0450b198321c39 }
-          - { repo: textcopilot, exe: textcopilot, ref: 2e6305d0eaec353b17188b5e82ea8e8a1c63cce7 }
-          - { repo: leveler, exe: leveler, ref: 856a7c3a4fb364051898341d3b9827d8015ef6dd }
-          - { repo: sharkpult, exe: sharkpult, ref: bb6b6f78457e3de367a968aed41b02a9275a12fa }
-          - { repo: clay-panel, exe: claypanel, ref: fbf47b566f71b35c6139109a694584263358bdf5 }
+          - { repo: clipcopilot, exe: clipcopilot, ref: 1ca34a77eb3ec64defd194cc65eeaf639704c845 }
+          - { repo: textcopilot, exe: textcopilot, ref: 22974519ef7e2a0420422a4124a27221cde75f1e }
+          - { repo: leveler, exe: leveler, ref: d6f9edb0c5107a0dcdc41550cd9bbe54a1f79fa0 }
+          - { repo: sharkpult, exe: sharkpult, ref: 31de4a656f83419cb0068e0c584e65971d34435a }
+          - { repo: clay-panel, exe: claypanel, ref: 8485ad22a5ea734550aa21667fe50c3486ae0435 }
     steps:
       - name: Взять прошлую сборку
         id: done

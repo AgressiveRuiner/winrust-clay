@@ -150,9 +150,9 @@ impl Part {
                     "Toate dosarele în exploratorul WinRust",
                 ),
                 (
-                    "Рабочий стол остаётся от Windows. Полностью включится после следующего входа",
-                    "The desktop stays Windows' own. Takes full effect after the next sign-in",
-                    "Desktopul rămâne al Windows. Efect complet după următoarea conectare",
+                    "Рабочий стол остаётся прежним. Полностью включится после следующего входа",
+                    "The desktop stays as it is. Takes full effect after the next sign-in",
+                    "Desktopul rămâne cum este. Efect complet după următoarea conectare",
                 ),
             ),
             Windows => (

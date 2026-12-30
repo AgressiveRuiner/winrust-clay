@@ -18,7 +18,7 @@ Run the file, keep the ticks you want and press "Install". It downloads the rest
 |---|---|
 | Improved programs | A full-width bar under a maximized window, the clipboard and [PS5 Upload](https://github.com/phantomptr/ps5upload) in the dynamic island, a smooth volume slider, Device Manager with a search, new search fields |
 | Clay look for the bar | Floating dock, icon tiles, dynamic island |
-| All folders in WinRust's explorer | Folders open there even when a program calls Windows Explorer. The desktop stays Windows' own |
+| All folders in WinRust's explorer | Folders open there even when a program calls Windows Explorer. The desktop stays as it is |
 | Windows | Colours, folder and drive icons, desktop shortcuts, wallpaper, Terminal, Git Bash and mpv |
 | Programs | [ClipCopilot](https://github.com/AgressiveRuiner/clipcopilot), [TextCopilot](https://github.com/AgressiveRuiner/textcopilot), [ClayPanel](https://github.com/AgressiveRuiner/clay-panel), [Leveler](https://github.com/AgressiveRuiner/leveler), [SharkPult](https://github.com/AgressiveRuiner/sharkpult) |
 

@@ -320,16 +320,28 @@ fn without_admin_flag(text: &str) -> Value {
     }
 }
 
+/// Какие переключатели нужны, чтобы папки открывал WinRust.
+/// При ReplaceExplorer=1 (так ставит сам WinRust) папки уже его, а рабочий стол рисует он же. NativeDesktop
+/// отдал бы стол Проводнику, но на ходу это не работает: до следующего входа экран остался бы чёрным.
+fn folder_switches(replace: bool, native: bool) -> Vec<&'static str> {
+    match (replace, native) {
+        (true, _) => vec![],
+        (false, true) => vec!["ReplaceExplorer"],
+        (false, false) => vec!["NativeDesktop", "ReplaceExplorer"],
+    }
+}
+
 pub fn set_folders() -> Res<()> {
     let spot = |name: &str| Spot {
         machine: false,
         key: r"Software\rs-shell".into(),
         name: name.into(),
     };
-    let mut all = vec![
-        (spot("NativeDesktop"), Value::Dword(1)),
-        (spot("ReplaceExplorer"), Value::Dword(1)),
-    ];
+    let is_on = |name: &str| matches!(spot(name).read(), Value::Dword(1));
+    let mut all: Vec<_> = folder_switches(is_on("ReplaceExplorer"), is_on("NativeDesktop"))
+        .into_iter()
+        .map(|name| (spot(name), Value::Dword(1)))
+        .collect();
     for exe in [
         r"rust-explorer\rs-shell.exe",
         r"rust-explorer\rust-explorer.exe",
@@ -545,6 +557,17 @@ pub fn remove_start_link(name: &str) {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn the_desktop_never_changes_hands() {
+        assert!(folder_switches(true, false).is_empty()); // стол рисует WinRust
+        assert!(folder_switches(true, true).is_empty());
+        assert_eq!(folder_switches(false, true), ["ReplaceExplorer"]);
+        assert_eq!(
+            folder_switches(false, false),
+            ["NativeDesktop", "ReplaceExplorer"]
+        );
+    }
 
     #[test]
     fn only_the_admin_flag_goes() {

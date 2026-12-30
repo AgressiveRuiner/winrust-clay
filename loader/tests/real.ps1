@@ -71,6 +71,21 @@ function Compare-All($a, $b) {
     foreach ($k in @($a.Keys) + @($b.Keys) | Select-Object -Unique) { if ("$($a[$k])" -ne "$($b[$k])") { "${k}: было [$($a[$k])], стало [$($b[$k])]" } }
 }
 
+# Стол и панель видны: программа может работать, а экран остаться чёрным
+Add-Type -Namespace W -Name U -MemberDefinition @'
+[DllImport("user32.dll", CharSet = CharSet.Unicode)] public static extern IntPtr FindWindowW(string c, string t);
+[DllImport("user32.dll")] public static extern bool IsWindowVisible(IntPtr h);
+'@
+function Seen([string]$class) { $h = [W.U]::FindWindowW($class, [NullString]::Value); $h -ne [IntPtr]::Zero -and [W.U]::IsWindowVisible($h) }
+function Screen([string]$when) {
+    $end = (Get-Date).AddSeconds(30)
+    while ((Get-Date) -lt $end -and -not ((Seen 'topbar') -and (Seen 'Progman'))) { Start-Sleep 1 }
+    Write-Host "экран, ${when}: панель $(Seen 'topbar'), стол $(Seen 'Progman')"
+    if (-not (Seen 'topbar')) { Bad "${when}: панели не видно" }
+    if (-not (Seen 'Progman')) { Bad "${when}: рабочего стола не видно" }
+    Get-Content "$env:LOCALAPPDATA\rs-shell\log.txt" -Tail 15 -ErrorAction SilentlyContinue | Write-Host
+}
+
 # --- Без WinRust его части отказываются, а не портят что-нибудь
 $text = Setup --install 'programs,look,folders' 1
 if (@($text | Where-Object { $_ -like 'error*' }).Count -ne 3) { throw 'без WinRust должно быть три отказа' }
@@ -102,6 +117,7 @@ New-Item "$env:ProgramData\WinRust" -ItemType Directory -Force | Out-Null
 Start-Process schtasks -ArgumentList '/run', '/tn', 'rs-overlay' -Wait -NoNewWindow
 Start-Sleep 12
 Get-Process topbar, reshell, rs-shell, rust-explorer, explorer -ErrorAction SilentlyContinue | Format-Table Name, Id, StartTime, Path -AutoSize | Out-String -Width 160
+Screen 'до установки'
 Shot 'before'
 $before = Snapshot
 
@@ -112,7 +128,7 @@ foreach ($t in $targets.Keys) { if ($after[$t] -ne $sums[$targets[$t]]) { Bad "$
 $looks = Get-Content "$env:ProgramData\WinRust\themes.txt"
 if ($looks.Count -ne 4 -or $looks[0] -notlike 'Моя*') { Bad "themes.txt: $looks" }
 if ((Get-Content "$env:ProgramData\WinRust\style.txt") -ne 'dock') { Bad 'вид не включился' }
-$same = @('HKCU:\Software\rs-shell\NativeDesktop', 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\WinRust\AutoUpdateNotifyOnly',
+$same = @('HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\WinRust\AutoUpdateNotifyOnly',
     'HKCU:\Control Panel\Desktop\Wallpaper', 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Explorer\Shell Icons\29', 'ярлык', 'ClipCopilot') |
     Where-Object { "$($before[$_])" -eq "$($after[$_])" }
 if ($same) { Bad "не поменялось: $same" }
@@ -122,6 +138,7 @@ $bar = Get-Process topbar -ErrorAction SilentlyContinue
 Get-Process topbar, reshell, rs-shell, rust-explorer, explorer -ErrorAction SilentlyContinue | Format-Table Name, Id, StartTime, Path -AutoSize | Out-String -Width 160
 if (-not $bar) { Bad 'панель не работает' }
 if ($bar -and $bar[0].StartTime -lt (Get-Item "$pf\topbar\topbar.exe").LastWriteTime) { Bad 'работает прежняя панель' }
+Screen 'после установки'
 Shot 'after'
 $p = Start-Process $setup -ArgumentList '--status', "$env:RUNNER_TEMP\status.txt" -Wait -PassThru
 Get-Content "$env:RUNNER_TEMP\status.txt"
@@ -137,6 +154,7 @@ if ($diff) { $diff; Bad 'вернулось не всё' }
 else { 'Всё вернулось как было.' }
 Start-Sleep 12
 if (-not (Get-Process topbar -ErrorAction SilentlyContinue)) { Bad 'после возврата нет панели' }
+Screen 'после возврата'
 Shot 'restored'
 
 # --- WinRust обновился: новое не трогаем
@@ -149,5 +167,16 @@ Setup --install programs 1 | Out-Null
 Setup --restore programs | Out-Null
 if ((Get-FileHash "$pf\wintools\wintools.exe").Hash -ne (Get-FileHash "$env:RUNNER_TEMP\new.exe").Hash) { Bad 'обновлённая программа заменена старой' }
 if ((Get-FileHash "$pf\topbar\topbar.exe").Hash -ne $before['topbar\topbar.exe']) { Bad 'панель не вернулась' }
+
+# --- Стол остался за Проводником Windows: тогда папки включаются двумя переключателями
+$rs = 'HKCU:\Software\rs-shell'
+Set-Content "$pf\WinRust\version.txt" 'v0.9.0' -NoNewline
+Set-ItemProperty $rs ReplaceExplorer 0
+Setup --install folders | Out-Null
+$v = Get-ItemProperty $rs
+if ($v.ReplaceExplorer -ne 1 -or $v.NativeDesktop -ne 1) { Bad 'папки не включились' }
+Setup --restore folders | Out-Null
+$v = Get-ItemProperty $rs
+if ($v.ReplaceExplorer -ne 0 -or $null -ne $v.NativeDesktop) { Bad 'переключатели папок не вернулись' }
 if ($bad) { throw "Не сошлось: $($bad.Count)" }
 'Готово.'

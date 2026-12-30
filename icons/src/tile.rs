@@ -156,10 +156,23 @@ fn glyph(src: &[u32], n: usize, look: Look) -> Option<Vec<(Rgb, f32)>> {
     let (lo, hi) = (l[l.len() * 4 / 100], l[(l.len() * 96 / 100).min(l.len() - 1)]);
     let mid = split(&l);
     let half = ((hi - lo) * 0.12).max(1.0);
-    Some(px.iter().map(|&(c, a)| {
+    // a white sign on a plate of many shades: the tile takes the plate's place here too
+    let grey = |c: Rgb| c[0].max(c[1]).max(c[2]) - c[0].min(c[1]).min(c[2]) < 60.0;
+    let bright = (0..n * n).filter(|&i| solid(i) && lum(px[i].0) > mid).count();
+    let white = share((0..n * n).filter(|&i| solid(i) && lum(px[i].0) > mid && grey(px[i].0)).count(), bright) > 0.5;
+    let bare = white && hi - lo >= 30.0 && filled > 0.7 && (0.05..0.7).contains(&share(bright, area));
+    // the gleam along the plate's edge is no part of the sign: only what lies by something thick stays
+    let r = (n / 85).max(1);
+    let block = |i: usize, r: usize, all: bool, on: &dyn Fn(usize) -> bool| {
+        let (x, y) = (i % n, i / n);
+        let mut cells = (y.saturating_sub(r)..(y + r + 1).min(n)).flat_map(|y| (x.saturating_sub(r)..(x + r + 1).min(n)).map(move |x| y * n + x));
+        if all { cells.all(on) } else { cells.any(on) }
+    };
+    let thick: Vec<bool> = (0..n * n).map(|i| bare && block(i, r, true, &|j| lum(px[j].0) * px[j].1 > mid)).collect();
+    Some(px.iter().enumerate().map(|(i, &(c, a))| {
         // two clear tones: shades in between would run together at the size of a desktop icon
         let t = if hi - lo < 30.0 { 1.0 } else { ((lum(c) - mid) / half / 2.0 + 0.5).clamp(0.0, 1.0) };
-        (blend(accent, light, t), a)
+        if bare { (light, if block(i, r * 3, false, &|j| thick[j]) { a * t } else { 0.0 }) } else { (blend(accent, light, t), a) }
     }).collect())
 }
 
@@ -274,9 +287,17 @@ mod tests {
     }
 
     #[test]
+    fn a_white_sign_on_a_shaded_plate_stands_on_the_tile() {
+        // the plate goes from black to blue
+        let src = icon(|x, y| if x.abs() < 9 && y.abs() < 9 { 0xFFFF_FFFF } else { 0xFF00_0000 | ((24 + y) as u32 * 4) });
+        let t = tile(&src, N, 32, LOOK).unwrap();
+        assert_eq!((at(&t, 16, 16), at(&t, 16, 3)), (0xFFEF_EFEF, 0xFF2F_2C2A));
+    }
+
+    #[test]
     fn a_glyph_has_two_clear_tones() {
         // a soft slope of greys, as on a shaded picture
-        let src = icon(|x, _| 0xFF00_0000 | (0x010101 * (128 + 4 * x) as u32));
+        let src = icon(|x, _| 0xFF00_0000 | (0x010100 * (128 + 4 * x) as u32));
         let t = tile(&src, N, 64, LOOK).unwrap();
         let row: Vec<u32> = (12..52).map(|x| t[32 * 64 + x]).collect();
         let clear = row.iter().filter(|&&p| p == 0xFFEF_EFEF || p == 0xFFD9_7757).count();

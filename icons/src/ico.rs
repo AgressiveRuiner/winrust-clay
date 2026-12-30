@@ -2,7 +2,7 @@
 
 /// Where the icon `name` is kept. Explorer remembers a picture by the path of its file, so a new look needs new names.
 pub fn path(home: &std::path::Path, name: &str) -> std::path::PathBuf {
-    home.join(format!("{name}.v2.ico"))
+    home.join(format!("{name}.v3.ico"))
 }
 
 /// An .ico of `images` (width, premultiplied ARGB rows from the top).

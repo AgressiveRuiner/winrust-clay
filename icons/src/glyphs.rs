@@ -128,6 +128,12 @@ pub const LAMPS: Glyph = Glyph(&[
     (Box(2.0, 8.0, 98.0, 76.0, 9.0), Light), (Dot(23.0, 28.0, 8.0), Accent), (Dot(50.0, 28.0, 8.0), Accent), (Dot(77.0, 28.0, 8.0), Accent), (Dot(23.0, 55.0, 8.0), Accent),
     (Dot(50.0, 55.0, 8.0), Accent), (Dot(77.0, 55.0, 8.0), Accent), (Box(43.0, 76.0, 57.0, 88.0, 0.0), Light), (Line(28.0, 91.0, 72.0, 91.0, 5.0), Light),
 ]);
+/// A jet with its afterburner on.
+pub const JET: Glyph = Glyph(&[
+    (Poly(&[(38.0, 74.0), (62.0, 74.0), (50.0, 100.0)]), Accent),
+    (Poly(&[(50.0, 0.0), (59.0, 22.0), (60.0, 38.0), (96.0, 64.0), (96.0, 74.0), (62.0, 68.0), (62.0, 76.0), (38.0, 76.0), (38.0, 68.0), (4.0, 74.0), (4.0, 64.0), (40.0, 38.0), (41.0, 22.0)]), Light),
+    (Line(50.0, 24.0, 50.0, 36.0, 4.0), Accent),
+]);
 pub const CHEVRONS: Glyph = Glyph(&[
     (Line(14.0, 14.0, 50.0, 36.0, 8.0), Light), (Line(50.0, 36.0, 86.0, 14.0, 8.0), Light), (Line(14.0, 40.0, 50.0, 62.0, 8.0), Accent), (Line(50.0, 62.0, 86.0, 40.0, 8.0), Accent),
     (Line(14.0, 66.0, 50.0, 88.0, 8.0), Light), (Line(50.0, 88.0, 86.0, 66.0, 8.0), Light),
@@ -135,8 +141,8 @@ pub const CHEVRONS: Glyph = Glyph(&[
 
 /// Programs whose own icon is too fine a picture for a small tile get a drawn one, by the start of the shortcut's name.
 pub fn by_name(name: &str) -> Option<(&'static Glyph, u32)> {
-    const DRAWN: [(&str, &Glyph, u32); 5] = [
-        ("grandma", &DESK, tile::SAND), ("stickmaker", &STICK, tile::SAND), ("graveyard keeper", &GRAVE, tile::SAGE), ("novalct", &LAMPS, tile::SKY), ("enthusiasm", &CHEVRONS, tile::CLAY),
+    const DRAWN: [(&str, &Glyph, u32); 6] = [
+        ("msi afterburner", &JET, tile::SAGE), ("grandma", &DESK, tile::SAND), ("stickmaker", &STICK, tile::SAND), ("graveyard keeper", &GRAVE, tile::SAGE), ("novalct", &LAMPS, tile::SKY), ("enthusiasm", &CHEVRONS, tile::CLAY),
     ];
     let name = name.to_lowercase();
     DRAWN.iter().find(|(n, ..)| name.starts_with(n)).map(|&(_, g, hue)| (g, hue))

@@ -49,7 +49,9 @@ $keys = @(
     @('HKCU:\Control Panel\Desktop', 'Wallpaper'), @('HKCU:\Control Panel\Desktop', 'WallpaperStyle'),
     @('HKCU:\Control Panel\Colors', 'Hilight'),
     @('HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Explorer\Shell Icons', '29'),
-    @('HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Explorer\Shell Icons', '3')
+    @('HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Explorer\Shell Icons', '3'),
+    @('HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Explorer\Shell Icons', '77'),
+    @('HKCU:\Software\Classes\Unknown\DefaultIcon', '')
 )
 $desk = [Environment]::GetFolderPath('Desktop')
 
@@ -129,7 +131,7 @@ $looks = Get-Content "$env:ProgramData\WinRust\themes.txt"
 if ($looks.Count -ne 4 -or $looks[0] -notlike 'Моя*') { Bad "themes.txt: $looks" }
 if ((Get-Content "$env:ProgramData\WinRust\style.txt") -ne 'dock') { Bad 'вид не включился' }
 $same = @('HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\WinRust\AutoUpdateNotifyOnly',
-    'HKCU:\Control Panel\Desktop\Wallpaper', 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Explorer\Shell Icons\29', 'ярлык', 'ClipCopilot') |
+    'HKCU:\Control Panel\Desktop\Wallpaper', 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Explorer\Shell Icons\29', 'HKCU:\Software\Classes\Unknown\DefaultIcon\', 'ярлык', 'ClipCopilot') |
     Where-Object { "$($before[$_])" -eq "$($after[$_])" }
 if ($same) { Bad "не поменялось: $same" }
 if ("$($after["HKCU:\Software\Microsoft\Windows NT\CurrentVersion\AppCompatFlags\Layers\$pf\rust-explorer\rs-shell.exe"])" -ne '') { Bad 'флаг администратора остался' }
@@ -178,5 +180,24 @@ if ($v.ReplaceExplorer -ne 1 -or $v.NativeDesktop -ne 1) { Bad 'папки не 
 Setup --restore folders | Out-Null
 $v = Get-ItemProperty $rs
 if ($v.ReplaceExplorer -ne 0 -or $null -ne $v.NativeDesktop) { Bad 'переключатели папок не вернулись' }
+
+# --- Поверх прежнего выпуска: новое ставится и возвращается, и прежнее возвращается новым загрузчиком
+$old = Join-Path $env:RUNNER_TEMP 'old.exe'
+Invoke-WebRequest https://github.com/AgressiveRuiner/winrust-clay/releases/download/v0.1.1/WinRust-Clay-Setup.exe -OutFile $old
+$was = Snapshot
+foreach ($update in $false, $true) {
+    $log = Join-Path $env:RUNNER_TEMP 'old.txt'
+    $p = Start-Process $old -ArgumentList '--install', 'system-icons,desktop-icons,leveler', '--log', $log -Wait -PassThru
+    Get-Content $log -Encoding utf8
+    if ($p.ExitCode) { Bad "прежний выпуск: код $($p.ExitCode)" }
+    if ($update) {
+        Start-Process $setup -ArgumentList '--status', "$env:RUNNER_TEMP\status.txt" -Wait
+        if (@(Get-Content "$env:RUNNER_TEMP\status.txt" | Where-Object { $_ -in 'system-icons Old', 'desktop-icons Old' }).Count -ne 2) { Bad 'обновление значков не предложено' }
+        Setup --install 'system-icons,desktop-icons,leveler' | Out-Null
+    }
+    Setup --restore 'system-icons,desktop-icons,leveler' | Out-Null
+    $diff = @(Compare-All $was (Snapshot))
+    if ($diff) { $diff; Bad "поверх прежнего выпуска вернулось не всё, обновление: $update" }
+}
 if ($bad) { throw "Не сошлось: $($bad.Count)" }
 'Готово.'

@@ -1,6 +1,6 @@
 [package]
 name = "winrust-clay-setup"
-version = "0.1.1"
+version = "0.1.2"
 edition = "2024"
 rust-version = "1.95"
 description = "Puts the Clay changes for WinRust 0.9.0 and Windows on a computer and takes them back"

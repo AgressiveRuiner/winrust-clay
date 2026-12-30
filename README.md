@@ -19,7 +19,7 @@
 | Доработанные программы | Панель во всю ширину под развёрнутым окном, буфер обмена и [PS5 Upload](https://github.com/phantomptr/ps5upload) в динамическом острове, плавный ползунок громкости, диспетчер устройств с поиском, новые поля поиска |
 | Тема «Глина» для панели | Плавающий док, плитки значков, динамический остров |
 | Все папки в проводнике WinRust | Папки открываются в нём, даже если программа зовёт Проводник Windows. Рабочий стол остаётся прежним |
-| Windows | Цвета, значки папок и дисков, ярлыки на рабочем столе, обои, Терминал, Git Bash и mpv |
+| Windows | Цвета, значки папок, дисков и файлов, ярлыки на рабочем столе, обои, Терминал, Git Bash и mpv |
 | Программы | [ClipCopilot](https://github.com/AgressiveRuiner/clipcopilot), [TextCopilot](https://github.com/AgressiveRuiner/textcopilot), [ClayPanel](https://github.com/AgressiveRuiner/clay-panel), [Leveler](https://github.com/AgressiveRuiner/leveler), [SharkPult](https://github.com/AgressiveRuiner/sharkpult) |
 
 **Как вернуть.** Отметьте части и нажмите «Вернуть как было». Прежние файлы и настройки сохраняются перед первой заменой. То, что вы или обновление WinRust поменяли позже, загрузчик не трогает.

@@ -19,7 +19,7 @@ Porniți fișierul, lăsați bifele dorite și apăsați „Instalează”. Prog
 | Programe îmbunătățite | Bară pe toată lățimea sub o fereastră maximizată, clipboard și [PS5 Upload](https://github.com/phantomptr/ps5upload) în insula dinamică, reglaj de volum fluid, Manager dispozitive cu căutare, câmpuri de căutare noi |
 | Tema „Argilă” pentru bară | Dock flotant, plăci pentru pictograme, insulă dinamică |
 | Toate dosarele în exploratorul WinRust | Dosarele se deschid acolo chiar dacă un program apelează Windows Explorer. Desktopul rămâne cum este |
-| Windows | Culori, pictograme pentru dosare și discuri, scurtături de pe desktop, fundal, Terminal, Git Bash și mpv |
+| Windows | Culori, pictograme pentru dosare, discuri și fișiere, scurtături de pe desktop, fundal, Terminal, Git Bash și mpv |
 | Programe | [ClipCopilot](https://github.com/AgressiveRuiner/clipcopilot), [TextCopilot](https://github.com/AgressiveRuiner/textcopilot), [ClayPanel](https://github.com/AgressiveRuiner/clay-panel), [Leveler](https://github.com/AgressiveRuiner/leveler), [SharkPult](https://github.com/AgressiveRuiner/sharkpult) |
 
 **Revenirea.** Bifați părțile și apăsați „Anulează”. Fișierele și setările vechi se salvează înainte de prima schimbare. Ce ați schimbat mai târziu dumneavoastră sau o actualizare WinRust rămâne neatins.

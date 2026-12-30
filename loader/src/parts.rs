@@ -165,14 +165,14 @@ impl Part {
             ),
             SystemIcons => (
                 (
-                    "Значки папок, дисков и корзины",
-                    "Folder, drive and bin icons",
-                    "Pictograme pentru dosare, discuri și coș",
+                    "Значки папок, дисков и файлов",
+                    "Folder, drive and file icons",
+                    "Pictograme pentru dosare, discuri și fișiere",
                 ),
                 (
-                    "И стрелка на ярлыках. Старые значки могут держаться до следующего входа",
-                    "And the shortcut arrow. Old icons may stay until the next sign-in",
-                    "Și săgeata scurtăturilor. Cele vechi pot rămâne până la următoarea conectare",
+                    "Ещё корзина и стрелка на ярлыках. Старые значки могут держаться до следующего входа",
+                    "The bin and the shortcut arrow too. Old icons may stay until the next sign-in",
+                    "Plus coșul și săgeata scurtăturilor. Cele vechi pot rămâne până la următoarea conectare",
                 ),
             ),
             DesktopIcons => (
@@ -302,10 +302,13 @@ impl Part {
                 Ok(()) => on(sys::folders_on()),
             },
             Windows => on(home().join("windows-before.json").is_file()),
-            SystemIcons => on(sys::program_data()
-                .join("winrust-clay/icons/system/before.tsv")
-                .is_file()),
-            DesktopIcons => on(mark("desktop-icons").is_file()),
+            SystemIcons => icons_state(
+                sys::program_data()
+                    .join("winrust-clay/icons/system/before.tsv")
+                    .is_file(),
+                &admin_home(),
+            ),
+            DesktopIcons => icons_state(mark("desktop-icons").is_file(), &home().join("loader")),
             Wallpaper => on(mark("wallpaper").is_file()),
             Terminal => {
                 on(std::fs::read_dir(home().join("apps-before"))
@@ -337,7 +340,8 @@ impl Part {
             SystemIcons => {
                 let exe = own_copy(dir, ICONS, &admin_home())?;
                 let arrow = sys::icons(&exe, &["arrow"])?;
-                return Ok(some(sys::icons(&exe, &["system"])? && arrow));
+                let system = sys::icons(&exe, &["system"])?;
+                return Ok(some(sys::icons(&exe, &["files"])? && system && arrow));
             }
             DesktopIcons => {
                 let exe = own_copy(dir, ICONS, &home().join("loader"))?;
@@ -363,9 +367,14 @@ impl Part {
             Terminal => sys::powershell(&home().join("loader/apps.ps1"), APPS_PS1, true)?,
             SystemIcons => {
                 let exe = admin_home().join(ICONS);
-                verified(&exe, find(ICONS)?)?;
+                // Папка доступна для записи только администратору. Там может лежать и программа прежнего
+                // выпуска: своё она вернёт сама, а значков файлов она ещё не знала
+                let files = !home().join("icons/files/before.tsv").is_file()
+                    || sys::icons(&exe, &["files", "--restore"])?;
                 let arrow = sys::icons(&exe, &["arrow", "--restore"])?;
-                return Ok(some(sys::icons(&exe, &["system", "--restore"])? && arrow));
+                return Ok(some(
+                    sys::icons(&exe, &["system", "--restore"])? && arrow && files,
+                ));
             }
             DesktopIcons => {
                 let exe = home().join("loader").join(ICONS);
@@ -507,6 +516,16 @@ fn write(path: &Path, bytes: &[u8]) -> Res<()> {
         std::fs::create_dir_all(dir).map_err(|e| format!("{}: {e}", dir.display()))?;
     }
     std::fs::write(path, bytes).map_err(|e| format!("{}: {e}", path.display()))
+}
+
+/// Значки прежнего выпуска можно обновить: программа рядом с ними другая.
+fn icons_state(done: bool, dir: &Path) -> State {
+    let ours = find(ICONS).ok().map(|f| f.sha.to_string());
+    match done {
+        false => State::Off,
+        true if ours.is_some() && sum_of(&dir.join(ICONS)) != ours => State::Old,
+        true => State::On,
+    }
 }
 
 /// Проверенная копия файла там, где он будет жить.

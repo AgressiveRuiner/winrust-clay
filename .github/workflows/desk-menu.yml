@@ -31,7 +31,7 @@ jobs:
           Push-Location src
           cargo +stable build --release --locked -p rust-explorer
           if ($LASTEXITCODE) { throw 'не собралось' }
-          Copy-Item target\release\rust-explorer.exe, target\release\winrust-picker.exe ..\out
+          Copy-Item target\release\rust-explorer.exe ..\out
       - uses: actions/upload-artifact@v7
         with: { name: rust-explorer, path: out }
   look:

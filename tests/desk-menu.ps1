@@ -103,7 +103,7 @@ if ($i) {
     RClick $i[0] $i[1]; Pick 'Show more*'; Start-Sleep 3; Shot '10-file-more'; Key 27; Key 27
     # правая кнопка с перетаскиванием остаётся Проводнику
     PMove $i[0] $i[1]; [W.U]::mouse_event(8, 0, 0, 0, 0); Start-Sleep -m 100
-    for ($s = 1; $s -le 12; $s++) { [W.U]::mouse_event(1, 20, -10, 0, 0); Start-Sleep -m 60 }
+    for ($s = 1; $s -le 12; $s++) { [W.U]::mouse_event(1, 20, -2, 0, 0); Start-Sleep -m 60 }
     [W.U]::mouse_event(16, 0, 0, 0, 0); Start-Sleep 1; Shot '11-right-drag'
     $m = Menus; Check 'перетаскивание правой кнопкой: меню Проводника' ($m.Count -gt 0 -and @($m.Values)[0][2] -ne $p.Id); Key 27
 }

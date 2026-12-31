@@ -50,9 +50,19 @@ jobs:
           if (-not (Test-Path shots\*.png)) { exit 0 }
           git checkout -q --orphan desk-menu-shots
           git rm -rqf --cached .
-          git add -f shots
+          git add -f shots out
           git -c user.name=ci -c user.email=ci@users.noreply.github.com commit -qm shots
           git push -qf origin desk-menu-shots
+  install:
+    needs: build
+    runs-on: windows-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with: { name: rust-explorer, path: out }
+      - shell: pwsh
+        run: ./tests/desk-menu-install.ps1
   test:
     if: false # уже прошло на этом коде
     runs-on: windows-latest

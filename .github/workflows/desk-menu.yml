@@ -1,0 +1,75 @@
+# Меню рабочего стола (rust-explorer --desk-menu) на настоящей Windows: сборка, тесты, щелчки, снимки.
+name: Меню стола
+on:
+  push:
+    branches: [desk-menu-check]
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: windows-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v7
+      - id: ref
+        shell: pwsh
+        run: '"sha=$((Get-Content tests/desk-menu.ref -Raw).Trim())" >> $env:GITHUB_OUTPUT'
+      - id: done
+        uses: actions/cache@v6
+        with: { path: out, key: 'deskmenu-${{ steps.ref.outputs.sha }}' }
+      - if: steps.done.outputs.cache-hit != 'true'
+        uses: actions/checkout@v7
+        with: { repository: AgressiveRuiner/WinRust, ref: '${{ steps.ref.outputs.sha }}', path: src }
+      - if: steps.done.outputs.cache-hit != 'true'
+        uses: actions/cache@v6
+        with: { path: "~/.cargo/registry\nsrc/target", key: 'deskmenu-target-${{ steps.ref.outputs.sha }}', restore-keys: deskmenu-target- }
+      - if: steps.done.outputs.cache-hit != 'true'
+        shell: pwsh
+        run: |
+          rustup toolchain install stable --profile minimal
+          New-Item out -ItemType Directory -Force | Out-Null
+          Push-Location src
+          cargo +stable build --release --locked -p rust-explorer
+          if ($LASTEXITCODE) { throw 'не собралось' }
+          Copy-Item target\release\rust-explorer.exe, target\release\winrust-picker.exe ..\out
+      - uses: actions/upload-artifact@v7
+        with: { name: rust-explorer, path: out }
+  look:
+    needs: build
+    runs-on: windows-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with: { name: rust-explorer, path: out }
+      - shell: pwsh
+        run: ./tests/desk-menu.ps1 -Exe out/rust-explorer.exe -Shots shots
+      - if: always()
+        shell: pwsh
+        run: |
+          if (-not (Test-Path shots\*.png)) { exit 0 }
+          git checkout -q --orphan desk-menu-shots
+          git rm -rqf --cached .
+          git add -f shots
+          git -c user.name=ci -c user.email=ci@users.noreply.github.com commit -qm shots
+          git push -qf origin desk-menu-shots
+  test:
+    runs-on: windows-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v7
+      - id: ref
+        shell: pwsh
+        run: '"sha=$((Get-Content tests/desk-menu.ref -Raw).Trim())" >> $env:GITHUB_OUTPUT'
+      - uses: actions/checkout@v7
+        with: { repository: AgressiveRuiner/WinRust, ref: '${{ steps.ref.outputs.sha }}', path: src }
+      - uses: actions/cache@v6
+        with: { path: "~/.cargo/registry\nsrc/target", key: 'deskmenu-tests-${{ steps.ref.outputs.sha }}', restore-keys: deskmenu-tests- }
+      - shell: pwsh
+        working-directory: src
+        run: |
+          rustup toolchain install stable --profile minimal --component clippy
+          cargo +stable clippy --locked -p rust-explorer --all-targets -- -D warnings
+          if ($LASTEXITCODE) { throw 'clippy' }
+          cargo +stable test --locked -p rust-explorer --no-fail-fast
+          if ($LASTEXITCODE) { throw 'тесты' }

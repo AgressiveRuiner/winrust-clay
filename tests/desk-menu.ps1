@@ -24,9 +24,9 @@ function Shot([string]$n) {
     $i = New-Object System.Drawing.Bitmap $b.Width, $b.Height
     $g = [System.Drawing.Graphics]::FromImage($i); $g.CopyFromScreen(0, 0, 0, 0, $i.Size); $i.Save("$Shots\$n.png")
 }
-function Move([int]$x, [int]$y) { [W.U]::SetCursorPos($x, $y) | Out-Null; [W.U]::mouse_event(1, 0, 0, 0, 0); Start-Sleep -m 80 }
-function RClick([int]$x, [int]$y) { Move $x $y; [W.U]::mouse_event(8, 0, 0, 0, 0); Start-Sleep -m 60; [W.U]::mouse_event(16, 0, 0, 0, 0); Start-Sleep -m 1200 }
-function LClick([int]$x, [int]$y) { Move $x $y; [W.U]::mouse_event(2, 0, 0, 0, 0); Start-Sleep -m 60; [W.U]::mouse_event(4, 0, 0, 0, 0); Start-Sleep -m 900 }
+function PMove([int]$x, [int]$y) { [W.U]::SetCursorPos($x, $y) | Out-Null; [W.U]::mouse_event(1, 0, 0, 0, 0); Start-Sleep -m 80 }
+function RClick([int]$x, [int]$y) { PMove $x $y; [W.U]::mouse_event(8, 0, 0, 0, 0); Start-Sleep -m 60; [W.U]::mouse_event(16, 0, 0, 0, 0); Start-Sleep -m 1200 }
+function LClick([int]$x, [int]$y) { PMove $x $y; [W.U]::mouse_event(2, 0, 0, 0, 0); Start-Sleep -m 60; [W.U]::mouse_event(4, 0, 0, 0, 0); Start-Sleep -m 900 }
 function Key([byte]$k) { [W.U]::keybd_event($k, 0, 0, 0); Start-Sleep -m 40; [W.U]::keybd_event($k, 0, 2, 0); Start-Sleep -m 500 }
 $root = [System.Windows.Automation.AutomationElement]::RootElement
 function Menus { # строки всех открытых меню нашей программы: имя -> середина
@@ -72,10 +72,10 @@ $b = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds; $x = [int]($b.Width / 
 RClick $x $y; Shot '01-empty'
 $m = Menus; Write-Host ($m.Keys -join ' | ')
 Check 'меню наше' ($m.Count -gt 6 -and @($m.Values)[0][2] -eq $p.Id)
-$k = $m.Keys | Where-Object { $_ -like 'View*' } | Select-Object -First 1; if ($k) { Move $m[$k][0] $m[$k][1]; Start-Sleep 1; Shot '02-view' }
+$k = $m.Keys | Where-Object { $_ -like 'View*' } | Select-Object -First 1; if ($k) { PMove $m[$k][0] $m[$k][1]; Start-Sleep 1; Shot '02-view' }
 Pick 'Large*'; Start-Sleep 1; Shot '03-large'
 RClick $x $y; Pick 'View*'; Pick 'Medium*'
-RClick $x $y; $m = Menus; $k = $m.Keys | Where-Object { $_ -like 'Sort*' } | Select-Object -First 1; if ($k) { Move $m[$k][0] $m[$k][1]; Start-Sleep 1; Shot '04-sort' }; Pick 'Item type*'
+RClick $x $y; $m = Menus; $k = $m.Keys | Where-Object { $_ -like 'Sort*' } | Select-Object -First 1; if ($k) { PMove $m[$k][0] $m[$k][1]; Start-Sleep 1; Shot '04-sort' }; Pick 'Item type*'
 RClick $x $y; Pick 'Refresh*'; Check 'после «Обновить» клавиатура у стола' ((Front) -in 'Progman', 'WorkerW')
 
 # новая папка с именем
@@ -101,8 +101,8 @@ if ($i) {
     Check 'копия вставлена' (@(Get-ChildItem $desk -Filter 'memo*').Count -eq 2)
     RClick $i[0] $i[1]; Pick 'Show more*'; Start-Sleep 3; Shot '10-file-more'; Key 27; Key 27
     # правая кнопка с перетаскиванием остаётся Проводнику
-    Move $i[0] $i[1]; [W.U]::mouse_event(8, 0, 0, 0, 0); Start-Sleep -m 100
-    for ($s = 1; $s -le 12; $s++) { Move ($i[0] + $s * 30) ($i[1] + $s * 10) }
+    PMove $i[0] $i[1]; [W.U]::mouse_event(8, 0, 0, 0, 0); Start-Sleep -m 100
+    for ($s = 1; $s -le 12; $s++) { PMove ($i[0] + $s * 30) ($i[1] + $s * 10) }
     [W.U]::mouse_event(16, 0, 0, 0, 0); Start-Sleep 1; Shot '11-right-drag'
     $m = Menus; Check 'перетаскивание правой кнопкой: меню Проводника' ($m.Count -gt 0 -and @($m.Values)[0][2] -ne $p.Id); Key 27
 }

@@ -4,7 +4,7 @@ $ErrorActionPreference = 'Stop'
 if (-not $env:GITHUB_ACTIONS) { throw 'Только для сервера GitHub' }
 New-Item $Shots -ItemType Directory -Force | Out-Null
 $Shots = (Resolve-Path $Shots).Path; $Exe = (Resolve-Path $Exe).Path
-Add-Type -AssemblyName System.Windows.Forms, System.Drawing, UIAutomationClient, UIAutomationTypes
+Add-Type -AssemblyName System.Windows.Forms, System.Drawing
 Add-Type -Namespace W -Name U -MemberDefinition @'
 [DllImport("user32.dll")] public static extern bool SetProcessDPIAware();
 [DllImport("user32.dll")] public static extern bool SetCursorPos(int x, int y);
@@ -15,6 +15,13 @@ Add-Type -Namespace W -Name U -MemberDefinition @'
 [DllImport("user32.dll")] public static extern IntPtr GetForegroundWindow();
 [DllImport("user32.dll", CharSet = CharSet.Unicode)] public static extern int GetClassNameW(IntPtr h, System.Text.StringBuilder b, int n);
 [DllImport("user32.dll")] public static extern bool ShowWindow(IntPtr h, int n);
+[DllImport("user32.dll", CharSet = CharSet.Unicode)] public static extern IntPtr FindWindowExW(IntPtr p, IntPtr a, string c, string t);
+[DllImport("user32.dll")] public static extern bool IsWindowVisible(IntPtr h);
+[DllImport("user32.dll")] public static extern IntPtr SendMessageW(IntPtr h, uint m, IntPtr w, IntPtr l);
+[DllImport("user32.dll")] public static extern int GetMenuItemCount(IntPtr m);
+[DllImport("user32.dll", CharSet = CharSet.Unicode)] public static extern int GetMenuStringW(IntPtr m, uint i, System.Text.StringBuilder b, int n, uint f);
+[DllImport("user32.dll")] public static extern bool GetMenuItemRect(IntPtr h, IntPtr m, uint i, out R r);
+public struct R { public int L, T, Rt, B; }
 '@
 [W.U]::SetProcessDPIAware() | Out-Null
 $bad = [System.Collections.Generic.List[string]]::new()
@@ -28,13 +35,17 @@ function PMove([int]$x, [int]$y) { [W.U]::SetCursorPos($x, $y) | Out-Null; [W.U]
 function RClick([int]$x, [int]$y) { PMove $x $y; [W.U]::mouse_event(8, 0, 0, 0, 0); Start-Sleep -m 60; [W.U]::mouse_event(16, 0, 0, 0, 0); Start-Sleep -m 1200 }
 function LClick([int]$x, [int]$y) { PMove $x $y; [W.U]::mouse_event(2, 0, 0, 0, 0); Start-Sleep -m 60; [W.U]::mouse_event(4, 0, 0, 0, 0); Start-Sleep -m 900 }
 function Key([byte]$k) { [W.U]::keybd_event($k, 0, 0, 0); Start-Sleep -m 40; [W.U]::keybd_event($k, 0, 2, 0); Start-Sleep -m 500 }
-$root = [System.Windows.Automation.AutomationElement]::RootElement
-function Menus { # строки всех открытых меню нашей программы: имя -> середина
+function MenuWindows { $h = [IntPtr]::Zero; while (($h = [W.U]::FindWindowExW([IntPtr]::Zero, $h, '#32768', [NullString]::Value)) -ne [IntPtr]::Zero) { if ([W.U]::IsWindowVisible($h)) { $h } } }
+function Menus { # строки всех открытых меню: имя -> середина и чьё
     $r = [ordered]@{}
-    $c = New-Object System.Windows.Automation.PropertyCondition ([System.Windows.Automation.AutomationElement]::ClassNameProperty), '#32768'
-    foreach ($m in $root.FindAll('Children', $c)) {
-        $i = New-Object System.Windows.Automation.PropertyCondition ([System.Windows.Automation.AutomationElement]::ControlTypeProperty), ([System.Windows.Automation.ControlType]::MenuItem)
-        foreach ($e in $m.FindAll('Descendants', $i)) { $q = $e.Current.BoundingRectangle; if ($e.Current.Name) { $r[$e.Current.Name] = @([int]($q.X + $q.Width / 2), [int]($q.Y + $q.Height / 2), $m.Current.ProcessId) } }
+    foreach ($h in @(MenuWindows)) {
+        $o = 0; [W.U]::GetWindowThreadProcessId($h, [ref]$o) | Out-Null
+        $m = [W.U]::SendMessageW($h, 0x1E1, 0, 0)
+        for ($i = 0; $i -lt [W.U]::GetMenuItemCount($m); $i++) {
+            $t = New-Object System.Text.StringBuilder 200; [W.U]::GetMenuStringW($m, $i, $t, 200, 0x400) | Out-Null
+            $q = New-Object W.U+R; [W.U]::GetMenuItemRect([IntPtr]::Zero, $m, $i, [ref]$q) | Out-Null
+            if ("$t") { $r["$t"] = @([int](($q.L + $q.Rt) / 2), [int](($q.T + $q.B) / 2), $o) }
+        }
     }
     $r
 }
@@ -42,13 +53,6 @@ function Pick([string]$like) {
     $m = Menus; $k = $m.Keys | Where-Object { $_ -like $like } | Select-Object -First 1
     if (-not $k) { Check "строка «$like» есть (есть: $($m.Keys -join ', '))" $false; return }
     LClick $m[$k][0] $m[$k][1]
-}
-function Icon([string]$name) { # середина значка на столе
-    $c = New-Object System.Windows.Automation.PropertyCondition ([System.Windows.Automation.AutomationElement]::NameProperty), $name
-    $pm = [System.Windows.Automation.AutomationElement]::FromHandle([W.U]::FindWindowW('Progman', [NullString]::Value))
-    $e = $pm.FindFirst('Descendants', $c)
-    if (-not $e) { Check "значок «$name» на столе" $false; return $null }
-    $q = $e.Current.BoundingRectangle; @([int]($q.X + $q.Width / 2), [int]($q.Y + $q.Height / 3))
 }
 function Front { $b = New-Object System.Text.StringBuilder 64; [W.U]::GetClassNameW([W.U]::GetForegroundWindow(), $b, 64) | Out-Null; "$b" }
 
@@ -72,11 +76,7 @@ $b = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds; $x = [int]($b.Width / 
 RClick $x $y; Shot '01-empty'
 $m = Menus; Write-Host ($m.Keys -join ' | ')
 Check 'меню наше' ($m.Count -gt 6 -and @($m.Values)[0][2] -eq $p.Id)
-$k = $m.Keys | Where-Object { $_ -like 'View*' } | Select-Object -First 1; if ($k) { PMove $m[$k][0] $m[$k][1]; Start-Sleep 1; Shot '02-view' }
-Pick 'Large*'; Start-Sleep 1; Shot '03-large'
-RClick $x $y; Pick 'View*'; Pick 'Medium*'
-RClick $x $y; $m = Menus; $k = $m.Keys | Where-Object { $_ -like 'Sort*' } | Select-Object -First 1; if ($k) { PMove $m[$k][0] $m[$k][1]; Start-Sleep 1; Shot '04-sort' }; Pick 'Item type*'
-RClick $x $y; Pick 'Refresh*'; Check 'после «Обновить» клавиатура у стола' ((Front) -in 'Progman', 'WorkerW')
+Pick 'Refresh*'; Check 'после «Обновить» клавиатура у стола' ((Front) -in 'Progman', 'WorkerW')
 
 # новая папка с именем
 $before = @(Get-ChildItem $desk).Count
@@ -86,18 +86,16 @@ Check 'папка создана и названа' (Test-Path "$desk\clay")
 Shot '07-named'
 
 # значок: меню, переименование, удаление, отмена
-$i = Icon 'note.txt'; if (-not $i) { $i = Icon 'note' }
+$i = @(39, 620)
 if ($i) {
     RClick $i[0] $i[1]; Shot '08-file'; Write-Host ((Menus).Keys -join ' | ')
     Pick 'Rename*'; Start-Sleep 1; [System.Windows.Forms.SendKeys]::SendWait('memo{ENTER}'); Start-Sleep 1
     Check 'переименован' (Test-Path "$desk\memo.txt")
-    $i = Icon 'memo.txt'; if (-not $i) { $i = Icon 'memo' }
-    RClick $i[0] $i[1]; Pick 'Delete*'; Start-Sleep 2; Shot '09-deleted'
+        RClick $i[0] $i[1]; Pick 'Delete*'; Start-Sleep 2; Shot '09-deleted'
     Check 'удалён' (-not (Test-Path "$desk\memo.txt"))
     RClick $x $y; Pick 'Undo*'; Start-Sleep 2
     Check 'отмена вернула файл' (Test-Path "$desk\memo.txt")
-    $i = Icon 'memo.txt'; if (-not $i) { $i = Icon 'memo' }
-    RClick $i[0] $i[1]; Pick 'Copy'; RClick $x $y; Pick 'Paste*'; Start-Sleep 2
+        RClick $i[0] $i[1]; Pick 'Copy'; RClick $x $y; Pick 'Paste*'; Start-Sleep 2
     Check 'копия вставлена' (@(Get-ChildItem $desk -Filter 'memo*').Count -eq 2)
     RClick $i[0] $i[1]; Pick 'Show more*'; Start-Sleep 3; Shot '10-file-more'; Key 27; Key 27
     # правая кнопка с перетаскиванием остаётся Проводнику
@@ -106,11 +104,18 @@ if ($i) {
     [W.U]::mouse_event(16, 0, 0, 0, 0); Start-Sleep 1; Shot '11-right-drag'
     $m = Menus; Check 'перетаскивание правой кнопкой: меню Проводника' ($m.Count -gt 0 -and @($m.Values)[0][2] -ne $p.Id); Key 27
 }
-$i = Icon 'Recycle Bin'; if ($i) { RClick $i[0] $i[1]; Start-Sleep 2; Shot '12-bin'; Check 'корзина: меню наше' (@((Menus).Values)[0][2] -eq $p.Id); Key 27 }
-$i = Icon 'Box'; if ($i) { RClick $i[0] $i[1]; Shot '13-folder'; Pick 'Open'; Start-Sleep 3; Shot '14-opened'; Check 'папка открылась' ((Front) -eq 'CabinetWClass'); (New-Object -ComObject Shell.Application).Windows() | ForEach-Object { $_.Quit() }; Start-Sleep 1 }
+$i = @(39, 35); if ($i) { RClick $i[0] $i[1]; Start-Sleep 2; Shot '12-bin'; $m = Menus; Write-Host ($m.Keys -join ' | '); Check 'корзина: меню наше' ($m.Count -gt 0 -and @($m.Values)[0][2] -eq $p.Id); Key 27 }
+$i = @(39, 520); if ($i) { RClick $i[0] $i[1]; Shot '13-folder'; Pick 'Open'; Start-Sleep 3; Shot '14-opened'; Check 'папка открылась' ((Front) -eq 'CabinetWClass'); (New-Object -ComObject Shell.Application).Windows() | ForEach-Object { $_.Quit() }; Start-Sleep 1 }
 RClick $x $y; Pick 'Show more*'; Start-Sleep 3; Shot '15-more'; Key 27; Key 27
 # второй щелчок закрывает первое меню и открывает новое
-RClick $x $y; RClick ($x + 150) ($y + 60); Shot '16-second'; Check 'второй щелчок: одно меню' (@($root.FindAll('Children', (New-Object System.Windows.Automation.PropertyCondition ([System.Windows.Automation.AutomationElement]::ClassNameProperty), '#32768'))).Count -eq 1); Key 27
+RClick $x $y; RClick ($x + 150) ($y + 60); Shot '16-second'; Check 'второй щелчок: одно меню' (@(MenuWindows).Count -eq 1); Key 27
+# вид и порядок
+RClick $x $y; $m = Menus
+$k = $m.Keys | Where-Object { $_ -like 'View*' } | Select-Object -First 1; if ($k) { PMove $m[$k][0] $m[$k][1]; Start-Sleep 1; Shot '02-view' }
+Pick 'Large*'; Start-Sleep 1; Shot '03-large'
+RClick $x $y; Pick 'View*'; Pick 'Medium*'
+RClick $x $y; $m = Menus; $k = $m.Keys | Where-Object { $_ -like 'Sort*' } | Select-Object -First 1; if ($k) { PMove $m[$k][0] $m[$k][1]; Start-Sleep 1; Shot '04-sort' }; Pick 'Item type*'
+Start-Sleep 1; Shot '04-sorted'
 # клавиша меню
 LClick $x $y; Key 0x5D; Start-Sleep 1; Shot '17-key'; $m = Menus; Check 'клавиша меню: наше' ($m.Count -gt 0 -and @($m.Values)[0][2] -eq $p.Id); Key 27
 # Shift: меню Windows

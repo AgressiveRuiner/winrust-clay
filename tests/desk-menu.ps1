@@ -95,12 +95,15 @@ if ($i) {
     Check 'удалён' (-not (Test-Path "$desk\memo.txt"))
     RClick $x $y; Pick 'Undo*'; Start-Sleep 2
     Check 'отмена вернула файл' (Test-Path "$desk\memo.txt")
-        RClick $i[0] $i[1]; Pick 'Copy'; RClick $x $y; Pick 'Paste*'; Start-Sleep 2
+        RClick $i[0] $i[1]; Pick 'Copy'; Write-Host 'буфер:' ([System.Windows.Forms.Clipboard]::GetDataObject().GetFormats() -join ', '); RClick $x $y; Shot '09b-paste'; Pick 'Paste*'; Start-Sleep 2
     Check 'копия вставлена' (@(Get-ChildItem $desk -Filter 'memo*').Count -eq 2)
+    RClick $i[0] $i[1]; Pick 'Cut'; RClick 39 520; Pick 'Open'; Start-Sleep 3; [System.Windows.Forms.SendKeys]::SendWait('^v'); Start-Sleep 2
+    Check 'вырезано и вставлено в папку' ((Test-Path "$desk\Box\memo.txt") -and -not (Test-Path "$desk\memo.txt"))
+    [System.Windows.Forms.SendKeys]::SendWait('^z'); Start-Sleep 2; (New-Object -ComObject Shell.Application).Windows() | ForEach-Object { $_.Quit() }; Start-Sleep 1
     RClick $i[0] $i[1]; Pick 'Show more*'; Start-Sleep 3; Shot '10-file-more'; Key 27; Key 27
     # правая кнопка с перетаскиванием остаётся Проводнику
     PMove $i[0] $i[1]; [W.U]::mouse_event(8, 0, 0, 0, 0); Start-Sleep -m 100
-    for ($s = 1; $s -le 12; $s++) { PMove ($i[0] + $s * 30) ($i[1] + $s * 10) }
+    for ($s = 1; $s -le 12; $s++) { [W.U]::mouse_event(1, 20, -10, 0, 0); Start-Sleep -m 60 }
     [W.U]::mouse_event(16, 0, 0, 0, 0); Start-Sleep 1; Shot '11-right-drag'
     $m = Menus; Check 'перетаскивание правой кнопкой: меню Проводника' ($m.Count -gt 0 -and @($m.Values)[0][2] -ne $p.Id); Key 27
 }
@@ -108,7 +111,7 @@ $i = @(39, 35); if ($i) { RClick $i[0] $i[1]; Start-Sleep 2; Shot '12-bin'; $m =
 $i = @(39, 520); if ($i) { RClick $i[0] $i[1]; Shot '13-folder'; Pick 'Open'; Start-Sleep 3; Shot '14-opened'; Check 'папка открылась' ((Front) -eq 'CabinetWClass'); (New-Object -ComObject Shell.Application).Windows() | ForEach-Object { $_.Quit() }; Start-Sleep 1 }
 RClick $x $y; Pick 'Show more*'; Start-Sleep 3; Shot '15-more'; Key 27; Key 27
 # второй щелчок закрывает первое меню и открывает новое
-RClick $x $y; RClick ($x + 150) ($y + 60); Shot '16-second'; Check 'второй щелчок: одно меню' (@(MenuWindows).Count -eq 1); Key 27
+RClick $x $y; RClick ($x - 200) ($y - 100); Shot '16-second'; Check 'второй щелчок: одно меню' (@(MenuWindows).Count -eq 1); Key 27
 # вид и порядок
 RClick $x $y; $m = Menus
 $k = $m.Keys | Where-Object { $_ -like 'View*' } | Select-Object -First 1; if ($k) { PMove $m[$k][0] $m[$k][1]; Start-Sleep 1; Shot '02-view' }
@@ -116,6 +119,9 @@ Pick 'Large*'; Start-Sleep 1; Shot '03-large'
 RClick $x $y; Pick 'View*'; Pick 'Medium*'
 RClick $x $y; $m = Menus; $k = $m.Keys | Where-Object { $_ -like 'Sort*' } | Select-Object -First 1; if ($k) { PMove $m[$k][0] $m[$k][1]; Start-Sleep 1; Shot '04-sort' }; Pick 'Item type*'
 Start-Sleep 1; Shot '04-sorted'
+RClick $x $y; Pick 'Open in Term*'; Start-Sleep 4; Shot '20-terminal'; Write-Host 'впереди:' (Front); Get-Process WindowsTerminal, cmd -ErrorAction SilentlyContinue | Format-Table Id, Name, StartTime
+(New-Object -ComObject Shell.Application).MinimizeAll(); Start-Sleep 2
+RClick $x $y; Pick 'Display*'; Start-Sleep 5; Shot '21-display'; Write-Host 'впереди:' (Front); (New-Object -ComObject Shell.Application).MinimizeAll(); Start-Sleep 2
 # клавиша меню
 LClick $x $y; Key 0x5D; Start-Sleep 1; Shot '17-key'; $m = Menus; Check 'клавиша меню: наше' ($m.Count -gt 0 -and @($m.Values)[0][2] -eq $p.Id); Key 27
 # Shift: меню Windows

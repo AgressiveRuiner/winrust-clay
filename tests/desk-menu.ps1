@@ -107,7 +107,10 @@ if ($i) {
     [W.U]::mouse_event(16, 0, 0, 0, 0); Start-Sleep 1; Shot '11-right-drag'
     $m = Menus; Check 'перетаскивание правой кнопкой: меню Проводника' ($m.Count -gt 0 -and @($m.Values)[0][2] -ne $p.Id); Key 27
 }
-$i = @(39, 35); if ($i) { RClick $i[0] $i[1]; Start-Sleep 2; Shot '12-bin'; $m = Menus; Write-Host ($m.Keys -join ' | '); Check 'корзина: меню наше' ($m.Count -gt 0 -and @($m.Values)[0][2] -eq $p.Id); Key 27 }
+# меню оболочки закрывается щелчком мимо и щелчком по другому месту
+RClick 39 35; Start-Sleep 1; LClick ($x - 200) ($y - 100); Check 'щелчок мимо закрывает меню корзины' (@(MenuWindows).Count -eq 0)
+RClick 39 35; Start-Sleep 1; RClick ($x - 200) ($y - 100); $m = Menus; Check 'правый щелчок после меню корзины' ([bool]($m.Keys -like 'View*')); Key 27
+$i = @(39, 35); if ($i) { RClick $i[0] $i[1]; Start-Sleep 2; Shot '12-bin'; $m = Menus; Write-Host ($m.Keys -join ' | '); Check 'корзина: меню наше' ($m.Count -gt 0 -and @($m.Values)[0][2] -eq $p.Id); Key 27; Check 'Esc закрывает меню корзины' (@(MenuWindows).Count -eq 0) }
 $i = @(39, 520); if ($i) { RClick $i[0] $i[1]; Shot '13-folder'; Pick 'Open'; Start-Sleep 3; Shot '14-opened'; Check 'папка открылась' ((Front) -eq 'CabinetWClass'); (New-Object -ComObject Shell.Application).Windows() | ForEach-Object { $_.Quit() }; Start-Sleep 1 }
 RClick $x $y; Pick 'Show more*'; Start-Sleep 3; Shot '15-more'; Key 27; Key 27
 # второй щелчок закрывает первое меню и открывает новое
